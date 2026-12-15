@@ -40,7 +40,7 @@ export default function Account() {
         <Text style={{ fontWeight: "700", marginBottom: 4 }}>Sell on CampCart</Text>
         {!seller && <><Muted>Turn old books, notes and gear into cash. An admin verifies your college ID first.</Muted>
           <Item icon="storefront-outline" label="Apply to become a seller" onPress={go("/seller/apply")} /></>}
-        {seller?.status === "pending" && <Notice tone="info">Your seller application for “{seller.store_name}” is being reviewed. We'll notify you.</Notice>}
+        {seller?.status === "pending" && <Notice tone="info">Your seller application for “{seller.store_name}” is being reviewed. We’ll notify you.</Notice>}
         {seller?.status === "rejected" && <>
           <Notice tone="danger">Your application was not approved: {seller.rejection_reason}</Notice>
           <Item icon="refresh-outline" label="Update and re-apply" onPress={go("/seller/apply")} /></>}

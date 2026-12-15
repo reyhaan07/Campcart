@@ -29,6 +29,8 @@ export default function RootLayout() {
           <Stack.Screen name="support/new" options={{ title: "Report a problem" }} />
           <Stack.Screen name="support/[id]" options={{ title: "Complaint" }} />
           <Stack.Screen name="reset-password" options={{ title: "New password" }} />
+          <Stack.Screen name="complete-profile" options={{ title: "Your details", headerBackVisible: false, gestureEnabled: false }} />
+          <Stack.Screen name="auth/callback" options={{ title: "Signing in…", headerShown: false }} />
           <Stack.Screen name="seller" options={{ headerShown: false }} />
         </Stack>
       </AuthProvider>

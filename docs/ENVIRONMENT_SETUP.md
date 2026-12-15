@@ -64,3 +64,17 @@ npx expo start                                           # scan the QR code with
 ## 6. Test data
 
 Never seed the real project. For local work, `python backend/scripts/e2e_seed.py` builds a throwaway local database with `[E2E]`-labelled records.
+
+## Google sign-in (admin portal and mobile app)
+
+Both apps use the same Supabase Google provider (Supabase → Authentication → Sign In / Providers → Google), backed by one Google Cloud **Web application** OAuth client whose authorised redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
+
+Supabase → Authentication → URL Configuration → Redirect URLs must include:
+
+| Entry | Used by |
+|---|---|
+| `https://campcart-admin.vercel.app/**` | admin portal |
+| `campcart://**` | installed mobile app (development build / APK) |
+| `exp://**` | only while testing in Expo Go |
+
+The mobile app opens Google in an in-app browser (`expo-web-browser`), receives the PKCE code on `campcart://auth/callback`, and exchanges it for a session. A first-time Google user is sent to **Complete profile** (phone number + terms) before using the app.

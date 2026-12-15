@@ -18,7 +18,7 @@ export interface Category { id: string; name: string; slug: string; description:
 
 export interface Me {
   id: string; full_name: string; email: string; phone: string | null; avatar_url: string | null; status: string;
-  roles: string[]; unread_notifications: number; cart_count: number;
+  accepted_terms_at: string | null; roles: string[]; unread_notifications: number; cart_count: number;
   seller: { store_name: string; status: string; rejection_reason: string | null; pickup_location: string } | null;
 }
 

@@ -44,7 +44,7 @@ export default function ProfileEdit() {
       <Input label="Full name" value={name} onChangeText={setName} />
       <Input label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Input label="Email" value={me.email} editable={false} style={{ color: C.muted }} />
-      <Muted style={{ marginTop: -S.sm, marginBottom: S.lg }}>Your email is your login and can't be changed here.</Muted>
+      <Muted style={{ marginTop: -S.sm, marginBottom: S.lg }}>Your email is your login and can’t be changed here.</Muted>
       <InlineError message={act.error} />
       <Button title="Save" busy={act.busy} onPress={save} />
     </Screen>

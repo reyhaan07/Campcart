@@ -110,7 +110,7 @@ export default function OrderScreen() {
               </View>
             </Card>
           ) : <Button style={{ marginTop: S.lg }} variant="danger" title="Cancel order" onPress={() => setCancelling(true)} />)}
-          {!o.can_cancel && o.status !== "cancelled" && o.status !== "completed" && <Muted style={{ marginTop: S.md }}>The seller has confirmed this order, so it can't be cancelled from the app. Report a problem if something is wrong.</Muted>}
+          {!o.can_cancel && o.status !== "cancelled" && o.status !== "completed" && <Muted style={{ marginTop: S.md }}>The seller has confirmed this order, so it can’t be cancelled from the app. Report a problem if something is wrong.</Muted>}
 
           <Button style={{ marginTop: S.md }} variant="ghost" icon="help-circle-outline" title="Report a problem with this order"
             onPress={() => router.push({ pathname: "/support/new", params: { type: "order_issue", order_id: o.id, label: o.order_number } })} />
