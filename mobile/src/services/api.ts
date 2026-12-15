@@ -1,6 +1,7 @@
+import { API_URL } from "@/config";
 import { supabase } from "@/lib/supabase";
 
-const BASE = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "") + "/api/v1";
+const BASE = API_URL + "/api/v1";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
