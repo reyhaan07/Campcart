@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "CampCart",
+    "slug": "campcart",
+    "scheme": "campcart",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.campcart.mobile"
+    },
+    "android": {
+      "package": "app.campcart.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F766E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-image-picker", {
+        "photosPermission": "CampCart needs your photos to add product pictures, your college ID and complaint evidence.",
+        "cameraPermission": "CampCart uses the camera to photograph products and your college ID.",
+        "microphonePermission": false
+      }],
+      ["expo-notifications", { "color": "#0F766E" }]
+    ],
+    "experiments": { "typedRoutes": true },
+    "extra": {
+      "eas": { "projectId": "" }
+    }
+  }
+}

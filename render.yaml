@@ -1,0 +1,30 @@
+# Render Blueprint for the CampCart API. Secrets use `sync: false`: Render asks for them in the
+# dashboard on first deploy, so they never live in this file or in git.
+services:
+  - type: web
+    name: campcart-api
+    runtime: python
+    region: singapore          # closest Render region to India
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: ENVIRONMENT
+        value: production
+      - key: SUPABASE_URL
+        value: https://ptzjfymlhixeizixruvn.supabase.co
+      - key: DATABASE_URL          # Supabase → Connect → Session pooler URI (contains the DB password)
+        sync: false
+      - key: SUPABASE_JWT_SECRET   # only if the project signs tokens with the legacy HS256 secret
+        sync: false
+      - key: CORS_ORIGINS          # e.g. https://campcart-admin.vercel.app
+        sync: false
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "120"
+      - key: LOG_LEVEL
+        value: INFO
