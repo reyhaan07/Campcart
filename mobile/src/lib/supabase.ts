@@ -1,9 +1,10 @@
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/config";
 import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { AppState, Platform } from "react-native";
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const url = SUPABASE_URL;
+const key = SUPABASE_PUBLISHABLE_KEY;
 export const configError = !url || !key ? "Missing EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" : null;
 
 /** Session tokens live in the OS keychain/keystore, never in plain AsyncStorage.
