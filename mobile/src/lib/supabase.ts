@@ -42,6 +42,9 @@ export const supabase = createClient(url ?? "http://invalid.local", key ?? "miss
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // PKCE: redirects (Google, password reset, email confirmation) carry a one-time code that only
+    // this device can exchange, instead of putting tokens in the URL.
+    flowType: "pkce",
   },
 });
 

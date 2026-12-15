@@ -47,7 +47,7 @@ export default function NewComplaint() {
       {params.label && <Notice tone="info">About: {params.label}</Notice>}
       {!locked && (
         <>
-          <H2>What's this about?</H2>
+          <H2>What’s this about?</H2>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: S.sm, marginBottom: S.md }}>
             {TYPES.filter(([k]) => k !== "product_report" && k !== "order_issue").map(([k, l]) => <Chip key={k} label={l} active={type === k} onPress={() => setType(k)} />)}
           </View>

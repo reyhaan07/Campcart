@@ -30,3 +30,13 @@ test("a cancelled Google sign-in shows the reason", async ({ page }) => {
   await page.goto("/login?error=access_denied&error_description=The+user+denied+access");
   await expect(page.getByRole("alert")).toHaveText("The user denied access");
 });
+
+test("shows a signing-in state while the backend verifies a returning session", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route("**/api/v1/admin/session", async (route) => { await gate; await route.continue(); });
+  await page.goto(oauthReturnUrl(seed.admin, "admin@e2e.test"));
+  await expect(page.getByRole("status")).toContainText("Signing you in");
+  release();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+});

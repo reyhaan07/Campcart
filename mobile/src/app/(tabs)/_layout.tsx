@@ -12,8 +12,10 @@ export default function TabsLayout() {
   useEffect(() => { if (session) registerForPush().catch(() => {}); }, [session]);
   if (!ready) return <Loading />;
   if (!session) return <Redirect href="/login" />;
+  if (me && (!me.phone || !me.accepted_terms_at)) return <Redirect href="/complete-profile" />;
 
-  const icon = (name: keyof typeof Ionicons.glyphMap) => ({ color, size }: { color: ColorValue; size: number }) => <Ionicons name={name} color={color as string} size={size} />;
+  const icon = (name: keyof typeof Ionicons.glyphMap) =>
+    function TabIcon({ color, size }: { color: ColorValue; size: number }) { return <Ionicons name={name} color={color as string} size={size} />; };
   return (
     <Tabs screenOptions={{ tabBarActiveTintColor: C.brand, headerTitleStyle: { color: C.text }, sceneStyle: { backgroundColor: C.bg } }}>
       <Tabs.Screen name="index" options={{ title: "CampCart", tabBarLabel: "Home", tabBarIcon: icon("home-outline") }} />

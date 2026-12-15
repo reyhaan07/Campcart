@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
 import { Link } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
+import { signInWithGoogle } from "@/lib/oauth";
 import { Button, InlineError, Input, Muted, Screen } from "@/components/ui";
 import { C, S } from "@/components/theme";
 
@@ -11,6 +12,19 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  const google = async () => {
+    setGoogleBusy(true);
+    setError(null);
+    try {
+      await signInWithGoogle(); // on success the auth layout redirects automatically
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Google sign-in failed");
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   const submit = async () => {
     if (!email.trim() || !password) return setError("Enter your email and password.");
@@ -33,10 +47,14 @@ export default function Login() {
           <Text style={{ fontSize: 28, fontWeight: "800", color: C.text, marginTop: S.md }}>CampCart</Text>
           <Muted>Buy and sell on campus</Muted>
         </View>
+        <Button title="Continue with Google" icon="logo-google" variant="secondary" busy={googleBusy} disabled={busy} onPress={google} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: S.sm, marginVertical: S.lg }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: C.border }} /><Muted>or use email</Muted><View style={{ flex: 1, height: 1, backgroundColor: C.border }} />
+        </View>
         <Input label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
         <Input label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={submit} />
         <InlineError message={error} />
-        <Button title="Log in" onPress={submit} busy={busy} />
+        <Button title="Log in" onPress={submit} busy={busy} disabled={googleBusy} />
         <Link href="/forgot-password" style={{ color: C.brand, textAlign: "center", marginTop: S.lg, fontWeight: "600" }}>Forgot password?</Link>
         <View style={{ flexDirection: "row", justifyContent: "center", marginTop: S.xl }}>
           <Muted>New to CampCart? </Muted>

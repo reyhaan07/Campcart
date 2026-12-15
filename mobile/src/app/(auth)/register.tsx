@@ -3,7 +3,8 @@ import { Text } from "react-native";
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
 import { supabase } from "@/lib/supabase";
-import { Body, Button, Checkbox, InlineError, Input, Notice, Screen } from "@/components/ui";
+import { signInWithGoogle } from "@/lib/oauth";
+import { Body, Button, Checkbox, InlineError, Input, Muted, Notice, Screen } from "@/components/ui";
 import { C } from "@/components/theme";
 
 const PHONE = /^\+?[0-9]{10,15}$/;
@@ -42,7 +43,7 @@ export default function Register() {
         // The database trigger reads these to create the profile. Role is NOT taken from here:
         // every new account is a buyer, and seller/admin access is granted by an administrator.
         data: { full_name: f.name.trim(), phone: f.phone.replace(/\s/g, ""), accepted_terms: "true" },
-        emailRedirectTo: Linking.createURL("/login"),
+        emailRedirectTo: Linking.createURL("auth/callback"),
       },
     });
     setBusy(false);
@@ -59,8 +60,15 @@ export default function Register() {
     );
   }
 
+  const google = async () => {
+    setError(null);
+    try { await signInWithGoogle(); } catch (e) { setError(e instanceof Error ? e.message : "Google sign-in failed"); }
+  };
+
   return (
     <Screen>
+      <Button title="Sign up with Google" icon="logo-google" variant="secondary" onPress={google} />
+      <Muted style={{ textAlign: "center", marginVertical: 16 }}>or create an account with email</Muted>
       <Input label="Full name" value={f.name} onChangeText={set("name")} autoComplete="name" error={errors.name} />
       <Input label="Email" value={f.email} onChangeText={set("email")} autoCapitalize="none" keyboardType="email-address" autoComplete="email" error={errors.email} />
       <Input label="Mobile number" value={f.phone} onChangeText={set("phone")} keyboardType="phone-pad" autoComplete="tel" error={errors.phone} />

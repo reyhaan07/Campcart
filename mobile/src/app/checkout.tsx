@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { api } from "@/services/api";
@@ -21,7 +21,7 @@ export default function Checkout() {
   const [note, setNote] = useState("");
   const [agree, setAgree] = useState(false);
   // One key per checkout screen: a double tap or a retry after a network error can't create two orders.
-  const idemKey = useMemo(newIdempotencyKey, []);
+  const [idemKey] = useState(newIdempotencyKey);
 
   return (
     <Load state={cart}>
@@ -87,7 +87,7 @@ export default function Checkout() {
               <Muted>Pay the seller in cash or UPI when you pick up the item. They mark it paid in the app.</Muted>
               <Muted style={{ marginTop: 6 }}>Online payment is not available yet.</Muted>
             </Card>
-            <Checkbox checked={agree} onChange={setAgree}>I'll collect from the pickup point and pay the seller at handover.</Checkbox>
+            <Checkbox checked={agree} onChange={setAgree}>I’ll collect from the pickup point and pay the seller at handover.</Checkbox>
             <InlineError message={act.error} />
             {issues && act.error && <Button variant="secondary" title="Review cart" onPress={() => router.back()} />}
           </Screen>

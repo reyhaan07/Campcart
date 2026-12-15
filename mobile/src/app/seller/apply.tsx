@@ -63,13 +63,13 @@ export default function Apply() {
       <Input label="Department (optional)" value={f.department} onChangeText={set("department")} maxLength={80} />
       <Input label="Pickup location" value={f.pickup_location} onChangeText={set("pickup_location")} maxLength={200} hint="Where buyers meet you, e.g. “Library entrance, 1–2 pm”" />
       <H2>College ID card</H2>
-      <Muted>Only CampCart admins can see this photo. It's used once to verify you.</Muted>
+      <Muted>Only CampCart admins can see this photo. It’s used once to verify you.</Muted>
       <Pressable onPress={pickId} accessibilityRole="button" accessibilityLabel="Upload college ID photo"
         style={{ marginVertical: S.md, height: 160, borderRadius: R.lg, borderWidth: 1, borderStyle: "dashed", borderColor: C.border, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: "#fff" }}>
         {doc ? <Image source={{ uri: doc.uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
           : <View style={{ alignItems: "center" }}><Ionicons name="id-card-outline" size={36} color={C.muted} /><Text style={{ color: C.brand, fontWeight: "600", marginTop: 6 }}>{act.busy ? "Uploading…" : "Add photo"}</Text></View>}
       </Pressable>
-      <Checkbox checked={terms} onChange={setTerms}>I agree to the CampCart seller terms: I'll list only items I own, describe them honestly, and hand them over at the pickup point.</Checkbox>
+      <Checkbox checked={terms} onChange={setTerms}>I agree to the CampCart seller terms: I’ll list only items I own, describe them honestly, and hand them over at the pickup point.</Checkbox>
       <InlineError message={act.error} />
       <Button title="Submit application" busy={act.busy} onPress={submit} />
     </Screen>

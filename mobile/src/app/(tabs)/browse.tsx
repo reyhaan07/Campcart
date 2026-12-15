@@ -27,37 +27,58 @@ export default function Browse() {
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [retry, setRetry] = useState(0);
   const seq = useRef(0);
   const { width } = useWindowDimensions();
   const cardW = (width - S.lg * 2 - S.md) / 2;
 
-  useEffect(() => { if (params.category_id) setCategory(params.category_id); if (params.sort) setSort(params.sort); if (params.on_offer) setOnOffer(true); }, [params.category_id, params.sort, params.on_offer]);
+  // Links such as "See all offers" open this tab with filters in the URL. Apply them when they change,
+  // during render (React's pattern for adjusting state to new props) rather than in an effect.
+  const paramKey = `${params.category_id ?? ""}|${params.sort ?? ""}|${params.on_offer ?? ""}`;
+  const [seenParamKey, setSeenParamKey] = useState(paramKey);
+  if (paramKey !== seenParamKey) {
+    setSeenParamKey(paramKey);
+    if (params.category_id) setCategory(params.category_id);
+    if (params.sort) setSort(params.sort);
+    if (params.on_offer) setOnOffer(true);
+  }
   useEffect(() => { api.get<Category[]>("/catalog/categories").then(setCats).catch(() => {}); }, []);
   useEffect(() => { const t = setTimeout(() => setQuery(q.trim()), 350); return () => clearTimeout(t); }, [q]);
 
-  const load = useCallback(async (pg: number) => {
-    const mine = ++seq.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const r = await api.get<Paged<P>>("/catalog/products", {
-        q: query || undefined, category_id: category || undefined, sort: query && sort === "newest" ? "relevance" : sort,
-        on_offer: onOffer || undefined, in_stock: inStock || undefined,
-        min_price_paise: toPaise(minP) ?? undefined, max_price_paise: toPaise(maxP) ?? undefined, page: pg, page_size: 20,
-      });
-      if (mine !== seq.current) return;
-      setItems((prev) => (pg === 1 ? r.items : [...prev, ...r.items]));
-      setPage(r.page); setPages(r.pages); setTotal(r.total);
-    } catch (e) {
-      if (mine === seq.current) setError(errorMessage(e));
-    } finally {
-      if (mine === seq.current) setLoading(false);
-    }
-  }, [query, category, sort, onOffer, inStock, minP, maxP]);
+  // Pure request (no state changes); callers apply the result in promise callbacks.
+  const fetchPage = useCallback((pg: number) => api.get<Paged<P>>("/catalog/products", {
+    q: query || undefined, category_id: category || undefined, sort: query && sort === "newest" ? "relevance" : sort,
+    on_offer: onOffer || undefined, in_stock: inStock || undefined,
+    min_price_paise: toPaise(minP) ?? undefined, max_price_paise: toPaise(maxP) ?? undefined, page: pg, page_size: 20,
+  }), [query, category, sort, onOffer, inStock, minP, maxP]);
 
-  useEffect(() => { void load(1); }, [load]);
+  const requestKey = JSON.stringify([query, category, sort, onOffer, inStock, minP, maxP, retry]);
+  useEffect(() => {
+    const mine = ++seq.current;
+    fetchPage(1)
+      .then((r) => {
+        if (mine !== seq.current) return;
+        setItems(r.items); setPage(r.page); setPages(r.pages); setTotal(r.total); setError(null);
+      })
+      .catch((e) => { if (mine === seq.current) setError(errorMessage(e)); })
+      .finally(() => { if (mine === seq.current) setLoadedKey(requestKey); });
+  }, [fetchPage, requestKey]);
+  const loading = loadedKey !== requestKey; // first page for the current filters not back yet
+  const loadMore = () => {
+    if (loading || loadingMore || page >= pages) return;
+    setLoadingMore(true);
+    const mine = seq.current; // a filter change while this loads makes the result stale
+    fetchPage(page + 1)
+      .then((r) => {
+        if (mine !== seq.current) return;
+        setItems((prev) => [...prev, ...r.items]); setPage(r.page); setPages(r.pages); setTotal(r.total);
+      })
+      .catch((e) => { if (mine === seq.current) setError(errorMessage(e)); })
+      .finally(() => setLoadingMore(false));
+  };
 
   const activeFilters = [onOffer, inStock, !!minP, !!maxP, sort !== "newest"].filter(Boolean).length;
 
@@ -80,16 +101,16 @@ export default function Browse() {
           <Chip label="All" active={!category} onPress={() => setCategory("")} />
           {cats.map((c) => <Chip key={c.id} label={c.name} active={category === c.id} onPress={() => setCategory(c.id)} />)}
         </ScrollView>
-        {!error && <Muted>{loading && page === 1 ? "Searching…" : `${total} product${total === 1 ? "" : "s"}`}</Muted>}
+        {!error && <Muted>{loading ? "Searching…" : `${total} product${total === 1 ? "" : "s"}`}</Muted>}
       </View>
-      {error ? <ErrorView message={error} onRetry={() => load(1)} /> : (
+      {error ? <ErrorView message={error} onRetry={() => setRetry((n) => n + 1)} /> : (
         <FlatList data={items} keyExtractor={(p) => p.id} numColumns={2}
           columnWrapperStyle={{ gap: S.md }} contentContainerStyle={{ paddingHorizontal: S.lg, gap: S.md, paddingBottom: 40 }}
           renderItem={({ item }) => <ProductCard p={item} width={cardW} />}
-          onEndReachedThreshold={0.4} onEndReached={() => { if (!loading && page < pages) void load(page + 1); }}
-          ListFooterComponent={loading && page > 1 ? <ActivityIndicator color={C.brand} style={{ margin: S.lg }} /> : undefined}
+          onEndReachedThreshold={0.4} onEndReached={loadMore}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={C.brand} style={{ margin: S.lg }} /> : undefined}
           ListEmptyComponent={loading ? <ActivityIndicator color={C.brand} style={{ marginTop: 40 }} /> : <Empty icon="search-outline" title="Nothing found" text="Try another word or remove some filters." />}
-          refreshing={false} onRefresh={() => load(1)} />
+          refreshing={false} onRefresh={() => setRetry((n) => n + 1)} />
       )}
 
       <Modal visible={filtersOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFiltersOpen(false)}>

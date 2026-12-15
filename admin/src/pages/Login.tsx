@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 import { Button, inputCls } from "../components/ui";
 
 export default function Login() {
-  const { admin, signIn, signInWithGoogle, notice } = useAuth();
+  const { admin, loading, signIn, signInWithGoogle, notice } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const [email, setEmail] = useState("");
@@ -17,6 +17,19 @@ export default function Login() {
   const [googleBusy, setGoogleBusy] = useState(false);
 
   if (admin) return <Navigate to="/" replace />;
+  // While an existing or just-returned (Google) session is being checked with the backend. On Render's
+  // free plan the first request after idling can take up to a minute while the server wakes up.
+  if (loading) {
+    return (
+      <div className="flex min-h-full items-center justify-center bg-slate-900 px-4">
+        <div role="status" className="flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center shadow-2xl">
+          <Loader2 className="size-6 animate-spin text-brand-700" />
+          <p className="font-medium text-slate-900">Signing you in…</p>
+          <p className="text-xs text-slate-500">If the server was idle this can take up to a minute.</p>
+        </div>
+      </div>
+    );
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

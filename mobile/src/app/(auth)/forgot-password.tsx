@@ -22,7 +22,7 @@ export default function ForgotPassword() {
     <Screen>
       {sent ? <Notice tone="good">If an account exists for {email}, a reset link is on its way. Open it on this phone.</Notice> : (
         <>
-          <Muted style={{ marginBottom: 16 }}>We'll email you a link to set a new password.</Muted>
+          <Muted style={{ marginBottom: 16 }}>We’ll email you a link to set a new password.</Muted>
           <Input label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
           <InlineError message={error} />
           <Button title="Send reset link" onPress={submit} busy={busy} />

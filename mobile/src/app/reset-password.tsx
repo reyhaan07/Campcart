@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import * as Linking from "expo-linking";
 import { supabase } from "@/lib/supabase";
+import { completeAuthFromUrl } from "@/lib/oauth";
 import { Button, InlineError, Input, Notice, Screen } from "@/components/ui";
 
-/** Opened from the password-reset email (campcart://reset-password#access_token=…&refresh_token=…). */
+/** Opened from the password-reset email (campcart://reset-password?code=… with PKCE). */
 export default function ResetPassword() {
   const url = Linking.useURL();
   const [ready, setReady] = useState(false);
@@ -15,11 +16,9 @@ export default function ResetPassword() {
 
   useEffect(() => {
     if (!url) return;
-    const hash = url.split("#")[1] ?? "";
-    const p = Object.fromEntries(hash.split("&").map((kv) => kv.split("=").map(decodeURIComponent)));
-    if (p.access_token && p.refresh_token) {
-      supabase.auth.setSession({ access_token: p.access_token, refresh_token: p.refresh_token })
-        .then(({ error: e }) => (e ? setError("This reset link has expired. Request a new one.") : setReady(true)));
+    if (/[?#&](code|access_token|error)=/.test(url)) {
+      completeAuthFromUrl(url).then(() => setReady(true))
+        .catch(() => setError("This reset link has expired or was opened on another device. Request a new one on this phone."));
     } else {
       supabase.auth.getSession().then(({ data }) => (data.session ? setReady(true) : setError("Open the reset link from your email on this phone.")));
     }
