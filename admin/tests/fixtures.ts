@@ -32,6 +32,17 @@ export async function stubSupabaseAuth(page: Page, users: Record<string, string>
       return route.fulfill({ json: { access_token: token(id, email), token_type: "bearer", expires_in: 3600,
         expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: randomUUID(), user } });
     }
+    if (url.pathname.endsWith("/user")) {
+      // Supabase calls this when it picks up tokens from the URL after an OAuth redirect.
+      const bearer = (route.request().headers()["authorization"] ?? "").replace(/^Bearer /, "");
+      const claims = JSON.parse(Buffer.from(bearer.split(".")[1] ?? "", "base64url").toString() || "{}");
+      if (!claims.sub) return route.fulfill({ status: 401, json: { msg: "invalid token" } });
+      return route.fulfill({ json: { id: claims.sub, aud: "authenticated", role: "authenticated", email: claims.email,
+        app_metadata: { provider: "google" }, user_metadata: {}, created_at: new Date().toISOString() } });
+    }
+    if (url.pathname.endsWith("/authorize")) {
+      return route.fulfill({ contentType: "text/html", body: "<title>Fake Google</title>Redirected to Google" });
+    }
     if (url.pathname.endsWith("/logout")) return route.fulfill({ status: 204, body: "" });
     return route.fulfill({ status: 404, json: { msg: "not stubbed" } });
   });
@@ -42,4 +53,10 @@ export async function login(page: Page, email = "admin@e2e.test") {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct-horse");
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Simulates Supabase redirecting back from Google with a session in the URL fragment. */
+export function oauthReturnUrl(sub: string, email: string) {
+  const t = token(sub, email);
+  return `/login#access_token=${t}&refresh_token=${randomUUID()}&expires_in=3600&expires_at=${Math.floor(Date.now() / 1000) + 3600}&token_type=bearer&provider_token=x`;
 }

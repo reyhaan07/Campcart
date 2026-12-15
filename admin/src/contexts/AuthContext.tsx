@@ -12,8 +12,18 @@ interface Admin {
 interface AuthState {
   admin: Admin | null;
   loading: boolean;
+  /** Why the last sign-in (e.g. returning from Google) was refused, shown on the login page. */
+  notice: string | null;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+}
+
+function refusal(e: unknown, email?: string | null): string {
+  if (e instanceof ApiError && e.status === 403) {
+    return email ? `${email} does not have administrator access.` : "This account does not have administrator access.";
+  }
+  return e instanceof Error ? e.message : "Sign-in failed";
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -21,6 +31,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
@@ -44,7 +55,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(() => void signOut());
-    supabase.auth.getSession().then(({ data }) => verify(data.session).catch(() => {}).finally(() => setLoading(false)));
+    // An OAuth provider reports a cancelled or failed sign-in in the URL it redirects back to.
+    const params = new URLSearchParams(window.location.search + "&" + window.location.hash.slice(1));
+    const oauthError = params.get("error_description") || params.get("error");
+    if (oauthError) setNotice(oauthError.replace(/\+/g, " "));
+    // getSession() also completes a Google sign-in when we land back here from the redirect.
+    supabase.auth.getSession().then(({ data }) =>
+      verify(data.session).catch((e) => setNotice(refusal(e, data.session?.user.email))).finally(() => setLoading(false)));
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") setAdmin(null);
     });
@@ -52,17 +69,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signOut, verify]);
 
   const signIn = async (email: string, password: string) => {
+    setNotice(null);
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new Error(error.message === "Invalid login credentials" ? "Wrong email or password" : error.message);
     try {
       await verify(data.session);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) throw new Error("This account does not have administrator access.");
-      throw e;
+      throw new Error(refusal(e));
     }
   };
 
-  return <AuthContext.Provider value={{ admin, loading, signIn, signOut }}>{children}</AuthContext.Provider>;
+  /** Leaves the page for Google; Supabase redirects back to /login, where the session is verified above. */
+  const signInWithGoogle = async () => {
+    setNotice(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/login`, queryParams: { prompt: "select_account" } },
+    });
+    if (error) throw new Error(error.message);
+  };
+
+  return <AuthContext.Provider value={{ admin, loading, notice, signIn, signInWithGoogle, signOut }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
