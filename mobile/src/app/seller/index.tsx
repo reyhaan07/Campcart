@@ -63,18 +63,18 @@ export default function SellerDashboard() {
 
           <H2 right={<Pressable onPress={go("/seller/orders")} hitSlop={8}><Text style={{ color: C.brand, fontFamily: F.semibold }}>Manage</Text></Pressable>}>Orders</H2>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: S.md }}>
-            <Tile small label="In progress" value={d.orders.pending} onPress={go("/seller/orders")} tone={d.orders.pending ? C.warn : undefined} />
-            <Tile small label="Completed" value={d.orders.completed} onPress={go("/seller/orders?status=completed")} tone={d.orders.completed ? C.good : undefined} />
-            <Tile small label="Cancelled" value={d.orders.cancelled} onPress={go("/seller/orders?status=cancelled")} />
-            <Tile small label="All orders" value={d.orders.total} onPress={go("/seller/orders")} />
+            <Tile label="In progress" value={d.orders.pending} onPress={go("/seller/orders")} tone={d.orders.pending ? C.warn : undefined} />
+            <Tile label="Completed" value={d.orders.completed} onPress={go("/seller/orders?status=completed")} tone={d.orders.completed ? C.good : undefined} />
+            <Tile label="Cancelled" value={d.orders.cancelled} onPress={go("/seller/orders?status=cancelled")} />
+            <Tile label="All orders" value={d.orders.total} onPress={go("/seller/orders")} />
           </View>
 
           <H2 right={<Pressable onPress={go("/seller/products")} hitSlop={8}><Text style={{ color: C.brand, fontFamily: F.semibold }}>Manage</Text></Pressable>}>Products</H2>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: S.md }}>
-            <Tile small label="Live" value={d.products.active} onPress={go("/seller/products?status=approved")} tone={d.products.active ? C.good : undefined} />
-            <Tile small label="Awaiting approval" value={d.products.pending_approval} onPress={go("/seller/products?status=submitted")} tone={d.products.pending_approval ? C.info : undefined} />
-            <Tile small label="Rejected" value={d.products.rejected} onPress={go("/seller/products?status=rejected")} tone={d.products.rejected ? C.danger : undefined} />
-            <Tile small label="Drafts" value={d.products.drafts} onPress={go("/seller/products?status=draft")} tone={d.products.drafts ? "#FDBA74" : undefined} />
+            <Tile label="Live" value={d.products.active} onPress={go("/seller/products?status=approved")} tone={d.products.active ? C.good : undefined} />
+            <Tile label="Awaiting approval" value={d.products.pending_approval} onPress={go("/seller/products?status=submitted")} tone={d.products.pending_approval ? C.info : undefined} />
+            <Tile label="Rejected" value={d.products.rejected} onPress={go("/seller/products?status=rejected")} tone={d.products.rejected ? C.danger : undefined} />
+            <Tile label="Drafts" value={d.products.drafts} onPress={go("/seller/products?status=draft")} tone={d.products.drafts ? "#FDBA74" : undefined} />
           </View>
           {d.products.out_of_stock > 0 && <Muted style={{ marginTop: S.sm }}>{d.products.out_of_stock} live product(s) are out of stock.</Muted>}
 

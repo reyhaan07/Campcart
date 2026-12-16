@@ -12,9 +12,9 @@ export default function SellerLayout() {
   if (!session) return <Redirect href="/login" />;
   if (!onApply && me?.seller?.status !== "approved") return <Redirect href="/account" />;
   return (
-    <Stack screenOptions={stackOptions}>
+    <Stack screenOptions={{ ...stackOptions, headerRight: HeaderLogo }}>
       <Stack.Screen name="apply" options={{ title: "Become a seller" }} />
-      <Stack.Screen name="index" options={{ title: "Seller dashboard", headerRight: HeaderLogo }} />
+      <Stack.Screen name="index" options={{ title: "Seller dashboard" }} />
       <Stack.Screen name="products" options={{ title: "My products" }} />
       <Stack.Screen name="product-form" options={{ title: "Product" }} />
       <Stack.Screen name="orders" options={{ title: "Incoming orders" }} />

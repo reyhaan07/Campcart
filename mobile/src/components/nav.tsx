@@ -14,7 +14,7 @@ export const stackOptions = {
 
 /** Small CampCart emblem for the right side of a header. */
 export function HeaderLogo() {
-  return <View style={{ marginRight: 12 }}><CampCartLogo size={30} /></View>;
+  return <View style={{ marginRight: 14 }}><CampCartLogo size={34} /></View>;
 }
 
 /** Home header: emblem + wordmark + tagline. */

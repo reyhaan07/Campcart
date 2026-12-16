@@ -27,8 +27,8 @@ export default function Account() {
   return (
     <Screen refreshing={false} onRefresh={refreshMe}>
       <Card style={{ flexDirection: "row", alignItems: "center", gap: S.md }}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.brandSoft, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-          {me.avatar_url ? <Image source={{ uri: me.avatar_url }} style={{ width: 56, height: 56 }} /> : <Text style={{ fontSize: 22, fontWeight: "700", color: C.brand }}>{(me.full_name || me.email)[0]?.toUpperCase()}</Text>}
+        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: "#A7F3D0", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+          {me.avatar_url ? <Image source={{ uri: me.avatar_url }} style={{ width: 64, height: 64 }} /> : <Text style={{ fontSize: 26, fontWeight: "700", color: "#065F46" }}>{((me.full_name || me.email).match(/[A-Za-z0-9]/)?.[0] ?? "?").toUpperCase()}</Text>}
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontSize: 17, fontWeight: "700" }}>{me.full_name || "Your profile"}</Text>
