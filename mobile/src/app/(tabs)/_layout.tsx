@@ -12,7 +12,7 @@ import { registerForPush } from "@/services/push";
 export default function TabsLayout() {
   const { session, ready, me } = useAuth();
   useEffect(() => { if (session) registerForPush().catch(() => {}); }, [session]);
-  if (!ready) return <Loading />;
+  if (!ready) return <Loading full />;
   if (!session) return <Redirect href="/login" />;
   if (me && (!me.phone || !me.accepted_terms_at)) return <Redirect href="/complete-profile" />;
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type ViewStyle,
@@ -135,8 +135,26 @@ export function Price({ price, discount, size = 15 }: { price: number; discount?
   );
 }
 
-export function Loading() {
-  return <View style={st.center} accessibilityRole="progressbar" accessibilityLabel="Loading"><AnimatedIcon name="loading" size={56} /></View>;
+/**
+ * Spinner. If loading takes more than a few seconds it explains why: the API runs on a free server
+ * that sleeps when nobody uses it and needs up to a minute to wake. `full` adds the space backdrop
+ * for whole-screen loads (app start, sign-in).
+ */
+export function Loading({ full }: { full?: boolean }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 4000); return () => clearTimeout(t); }, []);
+  const body = (
+    <View style={st.center} accessibilityRole="progressbar" accessibilityLabel="Loading">
+      <AnimatedIcon name="loading" size={56} />
+      {slow && (
+        <View style={{ marginTop: S.lg, maxWidth: 300, padding: S.md, borderRadius: R.lg, backgroundColor: "rgba(6,6,15,0.78)", borderWidth: 1, borderColor: C.border }} accessibilityLiveRegion="polite">
+          <Text style={[st.h2, { textAlign: "center", fontSize: 16 }]}>Waking up CampCart…</Text>
+          <Muted style={{ textAlign: "center", marginTop: 4 }}>The first open after a quiet spell can take up to a minute. Hang on, it’ll load by itself.</Muted>
+        </View>
+      )}
+    </View>
+  );
+  return full ? <Backdrop>{body}</Backdrop> : body;
 }
 
 export function ErrorView({ message, onRetry }: { message: string; onRetry?: () => void }) {
