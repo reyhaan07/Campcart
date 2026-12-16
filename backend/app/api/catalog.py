@@ -8,6 +8,7 @@ from sqlalchemy.engine import Connection
 from app.core.db import get_db, row, rows, scalar
 from app.core.errors import not_found
 from app.core.security import CurrentUser, get_optional_user
+from app.services.payments import upi_settings
 from app.services.common import Page, fetch_images, page_params, public_url, sort_clause
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
@@ -169,3 +170,9 @@ def search_sellers(q: str = Query(min_length=1, max_length=80), conn: Connection
                          from seller_profiles s join profiles p on p.id = s.user_id
                          where s.status = 'approved' and p.status = 'active' and s.store_name ilike :like
                          order by s.store_name limit 20""", like=f"%{q.replace('%', '').replace('_', '')}%")
+
+
+@router.get("/payment-options")
+def payment_options(conn: Connection = Depends(get_db)):
+    """Which ways to pay the app should offer. The UPI ID itself is shown only on an order that is due."""
+    return {"cash": True, "admin_upi": upi_settings(conn)["enabled"]}

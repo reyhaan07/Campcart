@@ -6,6 +6,7 @@ import { signedUrl } from "../lib/supabase";
 import { useAction, useApi } from "../hooks/useApi";
 import { Badge, Button, Card, ErrorBox, Field, Loadable, PageHeader, ReasonDialog, Stat, Table } from "../components/ui";
 import { date, label, money } from "../lib/format";
+import { BalanceText, SettlementDialog, type Balance } from "../components/Settlement";
 
 interface SellerDetail {
   id: string; store_name: string; description: string | null; college_id_number: string; department: string | null;
@@ -17,6 +18,8 @@ interface SellerDetail {
   complaints: { id: string; complaint_number: string; subject: string; status: string }[];
   finance: Record<string, number>;
   payouts: { id: string; amount_paise: number; status: string; reference: string | null; created_at: string }[];
+  balance: Balance;
+  settlements: { id: string; direction: string; amount_paise: number; method: string; reference: string | null; created_at: string; recorded_by_name: string }[];
   history: { action: string; details: { reason?: string }; created_at: string; admin_name: string }[];
 }
 
@@ -26,6 +29,7 @@ export default function SellerDetailPage() {
   const state = useApi(() => api.get<SellerDetail>(`/admin/sellers/${id}`), [id]);
   const act = useAction();
   const [dialog, setDialog] = useState<"reject" | "suspend" | null>(null);
+  const [settling, setSettling] = useState(false);
 
   const openDoc = (path: string) => act.run(async () => window.open(await signedUrl("seller-documents", path), "_blank", "noopener"));
   const post = (action: string, body?: object) => act.run(async () => state.setData(await api.post<SellerDetail>(`/admin/sellers/${id}/${action}`, body)));
@@ -76,13 +80,26 @@ export default function SellerDetailPage() {
                 </ul>
               ) : <p className="text-sm text-slate-500">No documents uploaded.</p>}
             </Card>
-            <Card title="Finance">
+            <Card title="Money with CampCart" actions={<Button variant="secondary" onClick={() => setSettling(true)}>Record settlement</Button>}>
+              <p className="mb-3 text-sm"><BalanceText b={s.balance} /></p>
               <div className="grid grid-cols-2 gap-3">
-                <Stat label="Gross sales" value={money(s.finance.gross_sales_paise)} />
-                <Stat label="Commission" value={money(s.finance.commission_paise)} />
-                <Stat label="Net earnings" value={money(s.finance.net_earnings_paise)} />
-                <Stat label="Available" value={money(s.finance.available_for_payout_paise)} />
+                <Stat label="UPI earnings" value={money(s.balance.upi_earnings_paise)} hint="CampCart collected, minus commission" />
+                <Stat label="Cash commission" value={money(s.balance.cash_commission_paise)} hint="Owed on cash sales" />
+                <Stat label="Paid to seller" value={money(s.balance.paid_to_seller_paise)} />
+                <Stat label="Collected from seller" value={money(s.balance.collected_from_seller_paise)} />
               </div>
+              <div className="mt-3 text-xs text-slate-500">Gross sales {money(s.finance.gross_sales_paise)} · total commission {money(s.finance.commission_paise)}</div>
+              {s.settlements.length > 0 && (
+                <ul className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
+                  {s.settlements.map((t) => (
+                    <li key={t.id} className="flex justify-between gap-2">
+                      <span>{t.direction === "to_seller" ? "Paid to seller" : "Collected"} · {label(t.method)}{t.reference ? <span className="font-mono text-xs"> · {t.reference}</span> : null}
+                        <span className="block text-xs text-slate-400">{date(t.created_at)} · {t.recorded_by_name}</span></span>
+                      <span className="font-medium">{money(t.amount_paise)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Card>
             <Card title={`Products (${s.products.length})`} padded={false} className="lg:col-span-2">
               <Table rows={s.products} rowKey={(r) => r.id} onRowClick={(r) => nav(`/products/${r.id}`)} empty="No products."
@@ -124,6 +141,8 @@ export default function SellerDetailPage() {
             </Card>
           </div>
 
+          <SettlementDialog seller={settling ? { seller_id: s.id, store_name: s.store_name, balance: s.balance } : null}
+            onClose={() => setSettling(false)} onDone={() => { setSettling(false); void state.reload(); }} />
           <ReasonDialog open={dialog === "reject"} title="Reject this application?" confirmLabel="Reject"
             description="The applicant sees your reason and can apply again."
             onClose={() => setDialog(null)}

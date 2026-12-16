@@ -41,7 +41,8 @@ export default function DashboardPage() {
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <Stat label="Transaction value" value={moneyShort(m.total_transaction_value_paise)} hint="Completed orders, all time" />
                 <Stat label="Platform commission" value={moneyShort(m.platform_commission_paise)} />
-                <Stat label="Pending payouts" value={moneyShort(m.pending_payouts_paise)} tone={m.pending_payouts_paise ? "warn" : "default"} />
+                <Link to="/finance?tab=upi"><Stat label="UPI payments to check" value={num(m.upi_payments_to_check)} tone={m.upi_payments_to_check ? "warn" : "default"} hint="Match the UTR in your bank app" /></Link>
+                <Link to="/orders?payment_status=paid&status=cancelled"><Stat label="Refunds to send" value={num(m.refunds_to_send)} tone={m.refunds_to_send ? "bad" : "default"} /></Link>
                 <Stat label="Open disputes" value={num(m.open_disputes)} tone={m.open_disputes ? "warn" : "default"} />
               </div>
 

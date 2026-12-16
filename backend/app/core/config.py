@@ -19,13 +19,6 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = []
     rate_limit_per_minute: int = 120
     push_notifications_enabled: bool = False
-    # Online payments stay disabled until a gateway is configured. See app/services/payments.py.
-    payment_provider: str = ""  # "" | "razorpay"
-    razorpay_key_id: str = ""        # rzp_test_... or rzp_live_... (public; sent to the checkout page)
-    razorpay_key_secret: str = ""    # secret: backend only
-    razorpay_webhook_secret: str = ""  # secret chosen when creating the webhook in the Razorpay dashboard
-    # Public base URL of this API (used in the hosted checkout page). Falls back to the request URL.
-    public_api_url: str = ""
     log_level: str = "INFO"
 
     @field_validator("cors_origins", mode="before")

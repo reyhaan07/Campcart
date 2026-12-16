@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../services/api";
-import { useApi } from "../hooks/useApi";
-import { Badge, Button, Card, Field, Loadable, PageHeader, ReasonDialog, Table, Thumb } from "../components/ui";
+import { useAction, useApi } from "../hooks/useApi";
+import { Badge, Button, Card, ErrorBox, Field, inputCls, Loadable, PageHeader, ReasonDialog, Table, Thumb } from "../components/ui";
 import { date, label, money } from "../lib/format";
 
 interface OrderDetail {
@@ -14,7 +14,8 @@ interface OrderDetail {
   seller: { id: string; store_name: string; full_name: string; email: string; phone: string | null };
   items: { product_id: string; product_name: string; unit_price_paise: number; quantity: number; line_total_paise: number; image_url: string | null }[];
   history: { from_status: string | null; to_status: string; note: string | null; created_at: string }[];
-  payments: { provider: string; amount_paise: number; status: string; verified_at: string | null; created_at: string }[];
+  payments: { id: string; provider: string; reference: string | null; amount_paise: number; status: string; failure_reason: string | null; verified_at: string | null; created_at: string }[];
+  refunds: { amount_paise: number; status: string; reason: string; reference: string | null; created_at: string }[];
   complaints: { id: string; complaint_number: string; subject: string; status: string }[];
 }
 
@@ -22,17 +23,18 @@ export default function OrderDetailPage() {
   const { id } = useParams();
   const state = useApi(() => api.get<OrderDetail>(`/admin/orders/${id}`), [id]);
   const [cancelling, setCancelling] = useState(false);
-  const [refunding, setRefunding] = useState(false);
-  const [refundMsg, setRefundMsg] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [refundRef, setRefundRef] = useState("");
+  const act = useAction();
 
-  const refund = async () => {
-    if (!window.confirm("Refund the full online payment to the buyer through Razorpay?")) return;
-    setRefunding(true); setRefundMsg(null);
-    try {
-      const r = await api.post<OrderDetail & { refund_result?: { status: string } | null }>(`/admin/orders/${id}/refund`);
-      state.setData(r);
-      setRefundMsg(r.refund_result?.status === "failed" ? "Razorpay did not accept the refund. Check the Razorpay dashboard, then try again." : "Refund started.");
-    } catch (e) { setRefundMsg((e as Error).message); } finally { setRefunding(false); }
+  const review = async (paymentId: string, action: "approve" | "reject", reason?: string) => {
+    await api.post(`/admin/payments/${paymentId}/review`, { action, reason });
+    void state.reload();
+  };
+  const markRefunded = async () => {
+    if (refundRef.trim().length < 4) return act.setError("Enter the UPI reference of the refund you sent.");
+    const r = await act.run(() => api.post<OrderDetail>(`/admin/orders/${id}/refund`, { reference: refundRef.trim() }));
+    if (r) { state.setData(r); setRefundRef(""); }
   };
 
   return (
@@ -41,12 +43,18 @@ export default function OrderDetailPage() {
         <>
           <PageHeader title={<span className="flex items-center gap-3">Order {o.order_number} <Badge status={o.status} /></span>}
             subtitle={`Placed ${date(o.created_at)}`}
-            actions={<>
-              {o.status === "cancelled" && o.payment_method === "online" && o.payment_status === "paid" &&
-                <Button busy={refunding} onClick={refund}>Refund payment</Button>}
-              {o.allowed_actions.includes("cancelled") && <Button variant="danger" onClick={() => setCancelling(true)}>Cancel order</Button>}
-            </>} />
-          {refundMsg && <p role="status" className="mb-4 rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-700">{refundMsg}</p>}
+            actions={o.allowed_actions.includes("cancelled") && <Button variant="danger" onClick={() => setCancelling(true)}>Cancel order</Button>} />
+          {o.refunds.filter((r) => r.status === "pending").map((r, i) => (
+            <div key={i} role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4">
+              <div className="font-semibold text-red-800">Refund {money(r.amount_paise)} to the buyer</div>
+              <p className="text-sm text-red-700">{r.reason}. Send it by UPI to {o.buyer.full_name} ({o.contact_phone}), then record the UPI reference.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <input value={refundRef} onChange={(e) => setRefundRef(e.target.value)} placeholder="Refund UPI reference" maxLength={100} className={inputCls + " w-56 font-mono"} />
+                <Button busy={act.busy} onClick={markRefunded}>Mark refund sent</Button>
+              </div>
+              {act.error && <div className="mt-2"><ErrorBox message={act.error} /></div>}
+            </div>
+          ))}
           <div className="grid gap-6 lg:grid-cols-3">
             <Card title="Items" padded={false} className="lg:col-span-2">
               <Table rows={o.items} rowKey={(r) => r.product_id}
@@ -61,7 +69,7 @@ export default function OrderDetailPage() {
                 <Field label="Order total">{money(o.total_paise)}</Field>
                 <Field label={`Commission (${o.commission_rate_bps / 100}%)`}>{money(o.commission_paise)}</Field>
                 <Field label="Seller earns">{money(o.seller_earning_paise)}</Field>
-                <Field label="Payment"><Badge status={o.payment_status} /> <span className="text-xs text-slate-500">{label(o.payment_method)}</span></Field>
+                <Field label="Payment"><Badge status={o.payment_status} /> <span className="text-xs text-slate-500">{o.payment_method === "admin_upi" ? "UPI to CampCart" : "Cash to seller"}</span></Field>
               </dl>
             </Card>
             <Card title="People">
@@ -86,15 +94,32 @@ export default function OrderDetailPage() {
               </ol>
             </Card>
             <Card title="Payments & disputes">
-              {o.payments.length ? o.payments.map((p, i) => (
-                <div key={i} className="mb-2 text-sm"><Badge status={p.status} /> {money(p.amount_paise)} · {label(p.provider)}
-                  <div className="text-xs text-slate-500">Verified {date(p.verified_at)}</div></div>
-              )) : <p className="text-sm text-slate-500">No payment recorded yet.</p>}
+              {o.payments.length ? o.payments.map((p) => (
+                <div key={p.id} className="mb-3 text-sm">
+                  <div><Badge status={p.status} /> {money(p.amount_paise)} · {p.provider === "admin_upi" ? "UPI to CampCart" : p.provider === "cash_on_collection" ? "Cash to seller" : label(p.provider)}</div>
+                  {p.reference && <div className="font-mono text-xs text-slate-600">UTR {p.reference}</div>}
+                  {p.failure_reason && <div className="text-xs text-red-600">{p.failure_reason}</div>}
+                  <div className="text-xs text-slate-500">{p.verified_at ? `Confirmed ${date(p.verified_at)}` : `Submitted ${date(p.created_at)}`}</div>
+                  {p.provider === "admin_upi" && p.status === "pending" && (
+                    <div className="mt-2 flex gap-2">
+                      <Button onClick={() => { if (window.confirm(`Approve ${money(p.amount_paise)} with UTR ${p.reference}? Only if you see it in the bank app.`)) void review(p.id, "approve"); }}>Approve</Button>
+                      <Button variant="danger" onClick={() => setRejecting(p.id)}>Reject</Button>
+                    </div>
+                  )}
+                </div>
+              )) : <p className="text-sm text-slate-500">{o.payment_method === "admin_upi" ? (o.status === "pending" ? "Buyer pays CampCart's UPI after the seller accepts." : "Waiting for the buyer's UPI payment.") : "Cash to the seller at pickup."}</p>}
+              {o.refunds.filter((r) => r.status === "processed").map((r, i) => (
+                <div key={i} className="mb-2 text-sm"><Badge status="refunded" /> {money(r.amount_paise)} refunded · <span className="font-mono text-xs">{r.reference}</span></div>
+              ))}
               <div className="mt-4 space-y-1">
                 {o.complaints.map((c) => <Link key={c.id} to={`/complaints/${c.id}`} className="block text-sm text-brand-700 underline">{c.complaint_number}: {c.subject} ({label(c.status)})</Link>)}
               </div>
             </Card>
           </div>
+          <ReasonDialog open={!!rejecting} title="Reject this UPI payment?" confirmLabel="Reject payment"
+            description="The buyer is told the reason and can submit the correct reference number."
+            onClose={() => setRejecting(null)}
+            onConfirm={async (reason) => { try { await review(rejecting!, "reject", reason); } catch (e) { return (e as Error).message; } }} />
           <ReasonDialog open={cancelling} title="Cancel this order?" confirmLabel="Cancel order"
             description="Reserved stock returns to the seller. Both buyer and seller are notified with your reason."
             onClose={() => setCancelling(false)}

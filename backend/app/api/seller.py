@@ -8,9 +8,10 @@ from sqlalchemy.engine import Connection
 from app.core.db import execute, get_db, row, rows, scalar
 from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.core.security import CurrentUser, get_current_user, require_seller
-from app.schemas.requests import (CancelRequest, CompleteOrder, ComplaintMessage, OrderNote, PayoutRequest,
+from app.schemas.requests import (CancelRequest, CompleteOrder, ComplaintMessage, OrderNote,
                                   ProductIn, ProductPatch, SellerApplication, SellerProfileUpdate)
 from app.services import orders as order_svc
+from app.services.payments import list_settlements, seller_balance, upi_settings
 from app.services.common import Page, fetch_images, notify, notify_admins, page_params, validate_upload_path
 from app.api.orders import ORDER_COLUMNS, order_detail
 
@@ -85,9 +86,9 @@ def earnings_summary(conn: Connection, seller_id: str) -> dict:
                             coalesce(sum(amount_paise) filter (where status in ('requested','processing')), 0) as in_progress
                      from seller_payouts where seller_id = cast(:s as uuid)""", s=seller_id)
     e["net_earnings_paise"] = e["completed_earnings_paise"] - e["refund_deductions_paise"]
-    e["completed_payouts_paise"] = p["paid"]
-    e["pending_payouts_paise"] = p["in_progress"]
-    e["available_for_payout_paise"] = max(0, e["net_earnings_paise"] - p["paid"] - p["in_progress"])
+    e["completed_payouts_paise"] = p["paid"]  # legacy payout requests (before the running balance)
+    # Running balance with CampCart: UPI earnings it holds for you vs. commission you owe on cash sales.
+    e["balance"] = seller_balance(conn, seller_id)
     return e
 
 
@@ -122,25 +123,12 @@ def dashboard(user: CurrentUser = Depends(require_seller), conn: Connection = De
 def earnings(pg: Page = Depends(page_params), user: CurrentUser = Depends(require_seller), conn: Connection = Depends(get_db)):
     total = scalar(conn, "select count(*) from orders where seller_id = cast(:s as uuid) and status = 'completed'", s=user.id)
     tx = rows(conn, """select id::text, order_number, subtotal_paise, commission_rate_bps, commission_paise,
-                              seller_earning_paise, payment_status::text, completed_at
+                              seller_earning_paise, payment_method::text, payment_status::text, completed_at
                        from orders where seller_id = cast(:s as uuid) and status = 'completed'
                        order by completed_at desc limit :l offset :o""", s=user.id, l=pg.page_size, o=pg.offset)
-    payouts = rows(conn, """select id::text, amount_paise, status::text, reference, note, processed_at, created_at
-                            from seller_payouts where seller_id = cast(:s as uuid) order by created_at desc limit 50""", s=user.id)
-    return {"summary": earnings_summary(conn, user.id), "transactions": pg.wrap(tx, total), "payouts": payouts}
+    return {"summary": earnings_summary(conn, user.id), "transactions": pg.wrap(tx, total),
+            "settlements": list_settlements(conn, user.id), "upi": upi_settings(conn)}
 
-
-@router.post("/payouts", status_code=201)
-def request_payout(body: PayoutRequest, user: CurrentUser = Depends(require_seller), conn: Connection = Depends(get_db)):
-    # Serialise payout requests per seller so two parallel requests can't both pass the balance check.
-    execute(conn, "select 1 from seller_profiles where user_id = cast(:s as uuid) for update", s=user.id)
-    available = earnings_summary(conn, user.id)["available_for_payout_paise"]
-    if body.amount_paise > available:
-        raise bad_request("insufficient_balance", f"You can request at most ₹{available / 100:.2f}")
-    pid = scalar(conn, """insert into seller_payouts (seller_id, amount_paise, note) values (cast(:s as uuid), :a, :n)
-                          returning id::text""", s=user.id, a=body.amount_paise, n=body.note)
-    notify_admins(conn, "payout_request", "Payout requested", f"₹{body.amount_paise / 100:.2f}", {"payout_id": pid, "seller_id": user.id})
-    return {"id": pid, "status": "requested"}
 
 # ---------------------------------------------------------------- products
 
@@ -330,8 +318,6 @@ def delete_draft(product_id: UUID, user: CurrentUser = Depends(require_seller), 
 def seller_orders(status: Literal["pending", "confirmed", "ready_for_collection", "completed", "cancelled"] | None = None,
                   q: str | None = None, pg: Page = Depends(page_params),
                   user: CurrentUser = Depends(require_seller), conn: Connection = Depends(get_db)):
-    from app.services.payments import expire_unpaid_orders
-    expire_unpaid_orders(conn)
     where, params = ["o.seller_id = cast(:s as uuid)"], {"s": user.id}
     if status:
         where.append("o.status = cast(:st as order_status)"); params["st"] = status

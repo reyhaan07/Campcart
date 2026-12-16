@@ -41,7 +41,12 @@ export interface OrderDetail extends OrderSummary {
   buyer_id: string; seller_id: string;
   items: { product_id: string; product_name: string; unit_price_paise: number; quantity: number; line_total_paise: number; image_url: string | null }[];
   history: { from_status: string | null; to_status: string; note: string | null; created_at: string }[];
-  payments: { provider: string; amount_paise: number; status: string; verified_at: string | null }[];
+  payments: { id: string; provider: string; reference: string | null; amount_paise: number; status: string; failure_reason: string | null; verified_at: string | null }[];
+  refunds?: { amount_paise: number; status: string; reason: string; reference: string | null }[];
+  /** Present when the buyer has to pay CampCart's UPI now (after the seller accepted). */
+  upi_payment?: { upi_id: string; payee_name: string; amount_paise: number; note: string; uri: string; qr: string } | null;
+  /** Latest UPI payment the buyer reported for this order. */
+  upi_claim?: { utr: string; status: string; failure_reason: string | null; created_at: string } | null;
   can_cancel?: boolean; reviewed_product_ids?: string[]; allowed_actions?: string[];
   commission_paise?: number; commission_rate_bps?: number;
 }

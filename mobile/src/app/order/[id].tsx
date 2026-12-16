@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
@@ -8,8 +8,8 @@ import { useAction, useApi } from "@/hooks/useApi";
 import { Badge, Button, Card, H1, H2, InlineError, Input, Load, Muted, Notice, Row, Screen } from "@/components/ui";
 import { OrderTimeline } from "@/components/OrderTimeline";
 import { C, R, S } from "@/components/theme";
-import { label, money, when } from "@/lib/format";
-import { payForOrder, type PayResult } from "@/lib/payments";
+import { money, when } from "@/lib/format";
+import { UpiPayCard } from "@/components/UpiPayCard";
 import type { OrderDetail } from "@/types";
 
 function Stars({ value, onChange }: { value: number; onChange: (n: number) => void }) {
@@ -25,25 +25,9 @@ function Stars({ value, onChange }: { value: number; onChange: (n: number) => vo
 }
 
 export default function OrderScreen() {
-  const { id, placed, pay, payment } = useLocalSearchParams<{ id: string; placed?: string; pay?: string; payment?: string }>();
+  const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
   const state = useApi(() => api.get<OrderDetail>(`/orders/${id}`), [id]);
   const act = useAction();
-  const [payResult, setPayResult] = useState<PayResult | null>(payment ? { status: payment as PayResult["status"] } : null);
-  const autoPaid = useRef(false);
-
-  const startPayment = async () => {
-    setPayResult(null);
-    const r = await act.run(() => payForOrder(id));
-    if (r) setPayResult(r);
-    void state.reload();
-  };
-  const order = state.data;
-  const payable = !!order && order.payment_method === "online" && order.payment_status === "pending" && order.status === "pending";
-  // Coming straight from checkout with "Pay online": open the payment page once.
-  useEffect(() => {
-    if (pay === "1" && payable && !autoPaid.current) { autoPaid.current = true; void startPayment(); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pay, payable]);
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -62,24 +46,21 @@ export default function OrderScreen() {
 
           <Card style={{ marginTop: S.md }}><OrderTimeline o={o} /></Card>
 
-          {payResult?.status === "paid" && o.payment_status === "paid" && <Notice tone="good">Payment successful. The seller will confirm your order soon.</Notice>}
-          {payResult?.status === "paid" && o.payment_status === "pending" && <Notice tone="info">Payment received by Razorpay. Confirming it… pull down to refresh.</Notice>}
-          {payResult?.status === "failed" && <Notice tone="danger">Payment failed{payResult.reason ? `: ${payResult.reason}` : ""}. No money was taken; you can try again.</Notice>}
-          {payable && (
-            <Card style={{ marginTop: S.md }}>
-              <Text style={{ fontWeight: "700" }}>Payment pending</Text>
-              <Muted>Pay within 30 minutes of placing the order, or it is cancelled and the items are released.</Muted>
-              <Button title={`Pay ${money(o.total_paise)} now`} icon="card-outline" busy={act.busy} onPress={startPayment} style={{ marginTop: S.sm }} />
-            </Card>
+          {o.payment_method === "admin_upi" && o.status === "pending" && (
+            <Notice tone="info">You’ll pay CampCart by UPI once the seller accepts. We’ll notify you.</Notice>
           )}
-          {o.payment_status === "refunded" && (
-            <Notice tone="info">{money(o.total_paise)} is being refunded to your original payment method. It usually arrives in 5–7 working days.</Notice>
+          {o.upi_payment && <UpiPayCard order={o} onSubmitted={(r) => state.setData(r)} />}
+          {o.payment_method === "admin_upi" && o.payment_status === "paid" && o.status !== "completed" && (
+            <Notice tone="good">Payment confirmed by CampCart. Just collect your items.</Notice>
           )}
+          {o.refunds?.filter((r) => r.status === "pending").map((r, i) => <Notice key={i} tone="info">CampCart will send {money(r.amount_paise)} back to you by UPI.</Notice>)}
+          {o.refunds?.filter((r) => r.status === "processed").map((r, i) => <Notice key={i} tone="good">Refunded {money(r.amount_paise)}{r.reference ? ` · UPI ref ${r.reference}` : ""}.</Notice>)}
 
           {o.status === "ready_for_collection" && (
-            <Notice tone="info">{o.payment_method === "online"
-              ? `Ready! Collect from ${o.pickup_location}. You've already paid online.`
-              : `Ready! Collect from ${o.pickup_location} and pay ${money(o.total_paise)} to the seller.`}</Notice>
+            <Notice tone="info">{o.payment_method !== "admin_upi"
+              ? `Ready! Collect from ${o.pickup_location} and pay ${money(o.total_paise)} in cash to the seller.`
+              : o.payment_status === "paid" ? `Ready! Collect from ${o.pickup_location}. You've already paid CampCart.`
+              : `Ready at ${o.pickup_location}. Pay CampCart by UPI first (above).`}</Notice>
           )}
 
           <H2>Items</H2>
@@ -99,7 +80,7 @@ export default function OrderScreen() {
             ))}
             <View style={{ height: 1, backgroundColor: C.border, marginVertical: S.sm }} />
             <Row label="Total" value={money(o.total_paise)} />
-            <Row label="Payment" value={<View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><Muted>{label(o.payment_method)}</Muted><Badge status={o.payment_status} /></View>} />
+            <Row label="Payment" value={<View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><Muted>{o.payment_method === "admin_upi" ? "UPI to CampCart" : "Cash at pickup"}</Muted><Badge status={o.payment_status} /></View>} />
           </Card>
 
           <H2>Pickup</H2>

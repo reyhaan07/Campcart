@@ -31,7 +31,6 @@ export default function RootLayout() {
           <Stack.Screen name="reset-password" options={{ title: "New password" }} />
           <Stack.Screen name="complete-profile" options={{ title: "Your details", headerBackVisible: false, gestureEnabled: false }} />
           <Stack.Screen name="auth/callback" options={{ title: "Signing in…", headerShown: false }} />
-          <Stack.Screen name="payment/result" options={{ title: "Payment", headerShown: false }} />
           <Stack.Screen name="seller" options={{ headerShown: false }} />
         </Stack>
       </AuthProvider>

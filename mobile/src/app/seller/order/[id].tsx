@@ -48,13 +48,19 @@ export default function SellerOrder() {
 
             <InlineError message={act.error} />
 
-            {o.payment_method === "online" && o.payment_status === "pending" && o.status === "pending" && (
-              <Notice tone="info">Waiting for the buyer to pay online. You can accept the order once it’s paid. Unpaid orders are cancelled automatically after 30 minutes.</Notice>
+            {o.payment_method === "admin_upi" && o.status === "pending" && (
+              <Notice tone="info">The buyer chose to pay CampCart by UPI. They’ll pay after you accept; CampCart confirms it and later pays you your share.</Notice>
             )}
-            {o.payment_method === "online" && o.payment_status === "paid" && o.status !== "completed" && <Notice tone="good">Paid online. Don’t collect money at pickup.</Notice>}
-            {o.payment_status === "refunded" && <Notice tone="info">The buyer’s online payment was refunded.</Notice>}
+            {o.payment_method === "admin_upi" && o.payment_status === "pending" && ["confirmed", "ready_for_collection"].includes(o.status) && (
+              <Notice tone="info">Waiting for the buyer’s UPI payment to CampCart. Hand over only after CampCart confirms it.</Notice>
+            )}
+            {o.payment_method === "admin_upi" && o.payment_status === "paid" && o.status !== "completed" && <Notice tone="good">Paid to CampCart. Don’t collect money; just hand over the items.</Notice>}
+            {o.payment_status === "refunded" && <Notice tone="info">CampCart refunded the buyer.</Notice>}
+            {o.payment_method === "pay_on_collection" && o.status !== "completed" && o.status !== "cancelled" && (
+              <Notice tone="info">Cash order: collect {money(o.total_paise)} at pickup. CampCart’s {money(o.commission_paise)} commission is added to what you owe CampCart.</Notice>
+            )}
 
-            {can("confirmed") && !cancelMode && !(o.payment_method === "online" && o.payment_status !== "paid") && (
+            {can("confirmed") && !cancelMode && (
               <View style={{ gap: S.sm, marginTop: S.md }}>
                 <Button title="Accept order" busy={act.busy} onPress={() => run("accept")} />
                 <Button variant="danger" title="Reject order" onPress={() => setCancelMode(true)} />
@@ -68,11 +74,12 @@ export default function SellerOrder() {
             )}
             {can("completed") && !cancelMode && (
               <Card style={{ marginTop: S.md }}>
-                <Text style={{ fontWeight: "700", marginBottom: 4 }}>{o.payment_method === "online" ? "Hand over" : "Hand over & collect payment"}</Text>
-                {o.payment_method === "online"
-                  ? <Notice tone="good">Already paid online. Just hand the items to {o.contact_name}.</Notice>
+                <Text style={{ fontWeight: "700", marginBottom: 4 }}>{o.payment_method === "admin_upi" ? "Hand over" : "Hand over & collect payment"}</Text>
+                {o.payment_method === "admin_upi"
+                  ? (o.payment_status === "paid" ? <Notice tone="good">Paid to CampCart. Just hand the items to {o.contact_name}.</Notice>
+                    : <Notice tone="danger">Not paid yet. Wait for CampCart to confirm the buyer’s UPI payment.</Notice>)
                   : <Notice tone="info">Collect {money(o.total_paise)} from {o.contact_name} before confirming.</Notice>}
-                <Checkbox checked={paid} onChange={setPaid}>{o.payment_method === "online" ? "I handed over the items." : `I handed over the item and received ${money(o.total_paise)}.`}</Checkbox>
+                <Checkbox checked={paid} onChange={setPaid}>{o.payment_method === "admin_upi" ? "I handed over the items." : `I handed over the item and received ${money(o.total_paise)} in cash (this reports it to CampCart).`}</Checkbox>
                 <Button title="Complete order" busy={act.busy} disabled={!paid} onPress={() =>
                   Alert.alert("Complete this order?", "This records the payment and can't be undone.", [{ text: "Cancel" }, { text: "Complete", onPress: () => run("complete", { payment_received: true }) }])} />
                 <Button variant="danger" title="Buyer didn't show up — cancel" onPress={() => setCancelMode(true)} style={{ marginTop: S.sm }} />

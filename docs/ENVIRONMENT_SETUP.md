@@ -12,7 +12,6 @@ Prerequisites: Python 3.12+, Node 20+, a phone with **Expo Go** (or an Android e
 | `CORS_ORIGINS` | backend | no | Comma-separated admin URLs, e.g. `http://localhost:5173` |
 | `ENVIRONMENT` | backend | no | `development` / `production` (production hides `/docs`) |
 | `RATE_LIMIT_PER_MINUTE` | backend | no | default `120` |
-| `PAYMENT_PROVIDER` | backend | no | empty (online payments off) |
 | `VITE_SUPABASE_URL` | admin | no | project URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | admin | no | `sb_publishable_…` (Project Settings → API Keys) |
 | `VITE_API_URL` | admin | no | `http://localhost:8000` or the Render URL |

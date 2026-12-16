@@ -3,19 +3,17 @@ import uuid
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from sqlalchemy.engine import Connection
 
 from app.core.db import execute, get_db, row, rows, scalar
 from app.core.errors import AppError, bad_request, conflict, not_found
 from app.core.security import CurrentUser, get_current_user
-from app.schemas.requests import CancelRequest, CheckoutRequest, PayRequest, ReviewIn
+from app.schemas.requests import CancelRequest, CheckoutRequest, ReviewIn, UpiPaymentIn
 from app.services import orders as order_svc
 from app.services.common import (Page, commission_rate_bps, effective_price, fetch_images, notify,
                                  notify_admins, page_params, split_commission)
-from app.core.config import get_settings
 from app.services import payments as pay_svc
-from app.services.payments import get_provider, online_payments_enabled
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -37,16 +35,19 @@ def order_detail(conn: Connection, order_id: str) -> dict:
         i["image_url"] = lst[0]["url"] if lst else None
     o["history"] = rows(conn, """select from_status::text, to_status::text, note, created_at from order_status_history
                                  where order_id = cast(:id as uuid) order by created_at""", id=order_id)
-    o["payments"] = rows(conn, """select provider, amount_paise, status::text, verified_at, created_at from payments
+    o["payments"] = rows(conn, """select id::text, provider, provider_payment_id as reference, proof_path is not null as has_proof, amount_paise, status::text, failure_reason,
+                                         verified_at, created_at from payments
                                   where order_id = cast(:id as uuid) order by created_at""", id=order_id)
+    o["refunds"] = rows(conn, """select amount_paise, status, reason, provider_refund_id as reference, created_at, updated_at
+                                 from refunds where order_id = cast(:id as uuid) order by created_at""", id=order_id)
+    o["upi_claim"] = pay_svc.last_upi_claim(conn, order_id) if o["payment_method"] == "admin_upi" else None
     return o
 
 
 @router.post("/checkout", status_code=201)
 def checkout(body: CheckoutRequest, user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_db)):
-    if body.payment_method == "online" and not online_payments_enabled():
-        get_provider()  # raises 503 payments_not_configured
-    pay_svc.expire_unpaid_orders(conn)  # release stock held by abandoned online orders
+    if body.payment_method == "admin_upi":
+        pay_svc.require_upi_enabled(conn)
 
     # Idempotency: a retried request (double tap, network retry) returns the orders already created.
     existing = rows(conn, "select id::text from orders where buyer_id = cast(:u as uuid) and idempotency_key = :k",
@@ -158,6 +159,7 @@ def get_order(order_id: UUID, user: CurrentUser = Depends(get_current_user), con
         raise not_found("Order")  # 404 rather than 403 so order ids can't be probed
     o = order_detail(conn, str(order_id))
     o["can_cancel"] = "cancelled" in order_svc.allowed_actions(o, "buyer")
+    o["upi_payment"] = pay_svc.upi_payment_block(conn, o)  # QR + UPI link when the buyer has to pay CampCart
     o["reviewed_product_ids"] = [r["product_id"] for r in rows(
         conn, "select product_id::text from reviews where order_id = cast(:id as uuid)", id=str(order_id))]
     return o
@@ -170,29 +172,12 @@ def cancel_order(order_id: UUID, body: CancelRequest, user: CurrentUser = Depend
     return order_detail(conn, str(order_id))
 
 
-@router.post("/{order_id}/pay")
-def pay_order(order_id: UUID, request: Request, body: PayRequest | None = None,
-              user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_db)):
-    """Start (or resume) online payment for one of my orders. Returns a checkout page to open."""
-    from app.api.payments import api_base, safe_return_url  # local import: payments router imports this module's deps
-    pay_svc.expire_unpaid_orders(conn)
-    o = row(conn, "select * from orders where id = cast(:id as uuid) and buyer_id = cast(:u as uuid) for update",
-            id=str(order_id), u=user.id)
-    if not o:
-        raise not_found("Order")
-    if o["payment_method"] != "online":
-        raise conflict("not_online_payment", "This order is paid to the seller at pickup")
-    if o["payment_status"] == "paid":
-        raise conflict("already_paid", "This order is already paid")
-    if o["status"] != "pending" or o["payment_status"] != "pending":
-        raise conflict("cannot_pay", "This order can no longer be paid. Place a new order.")
-    gw = pay_svc.start_payment(conn, o)
-    ret = safe_return_url(body.return_url if body else None)
-    url = f"{api_base(request)}/api/v1/payments/razorpay/checkout/{gw['provider_order_id']}"
-    from urllib.parse import quote
-    return {"provider": "razorpay", "provider_order_id": gw["provider_order_id"], "amount_paise": gw["amount_paise"],
-            "key_id": get_settings().razorpay_key_id, "checkout_url": f"{url}?return={quote(ret, safe='')}",
-            "expires_in_minutes": pay_svc.UNPAID_EXPIRY_MINUTES}
+@router.post("/{order_id}/upi-payment")
+def submit_upi_payment(order_id: UUID, body: UpiPaymentIn, user: CurrentUser = Depends(get_current_user),
+                       conn: Connection = Depends(get_db)):
+    """Buyer reports a UPI payment to CampCart (UTR + optional screenshot); an admin confirms it."""
+    pay_svc.submit_upi_payment(conn, str(order_id), user.id, body.utr, body.proof_path)
+    return get_order(order_id, user, conn)
 
 
 @router.post("/{order_id}/reviews", status_code=201)

@@ -8,7 +8,7 @@ Generated from the FastAPI app (`app.openapi()`), so it matches the code. Intera
 - Auth: `Authorization: Bearer <Supabase access token>`. Roles are read from the database on every request; anything the client says about its role is ignored.
 - Money: integer **paise** (`14950` = ₹149.50) in every request and response. Prices and totals are always computed by the server.
 - Lists: `?page=1&page_size=20` (max 50) → `{items, page, page_size, total, pages}`.
-- Errors: `{"error": {"code": "...", "message": "...", "details": ...}}` with 400 (rule broken), 401 (no/expired token), 403 (role), 404 (missing or not yours), 409 (conflict, invalid status change, stock), 422 (validation), 429 (rate limit), 502 (payment gateway error or unreachable), 503 (online payments not configured).
+- Errors: `{"error": {"code": "...", "message": "...", "details": ...}}` with 400 (rule broken), 401 (no/expired token), 403 (role), 404 (missing or not yours), 409 (conflict, invalid status change, stock), 422 (validation), 429 (rate limit).
 - Unknown fields in a request body are rejected (422), so clients cannot sneak in `price`, `status`, `role`, etc.
 
 ## Health
@@ -31,6 +31,7 @@ Access: **Public**
 | GET | `/api/v1/catalog/products/{product_id}` | — | — |
 | GET | `/api/v1/catalog/sellers/{seller_id}` | — | — |
 | GET | `/api/v1/catalog/sellers` | `q` | — |
+| GET | `/api/v1/catalog/payment-options` | — | — |
 
 ## Account
 
@@ -70,23 +71,15 @@ Access: **Signed in (buyer of the order)**
 | GET | `/api/v1/orders` | `status`, `page`, `page_size` | — |
 | GET | `/api/v1/orders/{order_id}` | — | — |
 | POST | `/api/v1/orders/{order_id}/cancel` | — | `CancelRequest` |
-| POST | `/api/v1/orders/{order_id}/pay` | — | `PayRequest` (optional) |
+| POST | `/api/v1/orders/{order_id}/upi-payment` | — | `UpiPaymentIn` |
 | POST | `/api/v1/orders/{order_id}/reviews` | — | `ReviewIn` |
 
-`/pay` starts or resumes online payment for a pending online order. It returns `{provider, provider_order_id, amount_paise, key_id, checkout_url, expires_in_minutes}`; open `checkout_url` in an in-app browser. Calling it again returns the same Razorpay order.
+**Paying CampCart by UPI** (`payment_method: "admin_upi"`):
+1. Once the seller accepts, `GET /orders/{id}` includes `upi_payment`: `{upi_id, payee_name, amount_paise, note, uri, qr}`, where `qr` is a PNG data URI of `uri`.
+2. The buyer pays and reports the 12-digit UTR with `/upi-payment`.
+3. An admin approves or rejects it. `upi_claim` shows the latest report: `pending`, `paid` or `failed` (with a reason).
 
-## Payments
-
-Access: **Public**. The callback is signed by Razorpay checkout and the webhook by Razorpay's webhook secret; both are verified.
-
-| Method | Path | Query parameters | Body |
-|---|---|---|---|
-| GET | `/api/v1/payments/config` | — | — |
-| GET | `/api/v1/payments/razorpay/checkout/{provider_order_id}` | `return` | — (HTML page) |
-| POST | `/api/v1/payments/razorpay/callback` | `return` | form: `razorpay_order_id`, `razorpay_payment_id`, `razorpay_signature` or `error[...]` |
-| POST | `/api/v1/payments/razorpay/webhook` | — | Razorpay event (header `X-Razorpay-Signature`) |
-
-The callback redirects (303) to the app: `campcart://payment/result?status=paid|failed&order=<id>`. Only `campcart://` and `exp(s)://` return links are honoured; anything else falls back to `campcart://payment/result`. Webhook events handled: `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`, `refund.failed`. They are idempotent, so duplicates are ignored.
+A UTR can be used only once.
 
 ## Complaints
 
@@ -110,7 +103,6 @@ Access: **Approved seller (except apply/application: any signed-in user)**
 | PATCH | `/api/v1/seller/profile` | — | `SellerProfileUpdate` |
 | GET | `/api/v1/seller/dashboard` | — | — |
 | GET | `/api/v1/seller/earnings` | `page`, `page_size` | — |
-| POST | `/api/v1/seller/payouts` | — | `PayoutRequest` |
 | GET | `/api/v1/seller/products` | `status`, `q`, `page`, `page_size` | — |
 | POST | `/api/v1/seller/products` | — | `ProductIn` |
 | GET | `/api/v1/seller/products/{product_id}` | — | — |
@@ -161,7 +153,13 @@ Access: **Administrator**
 | GET | `/api/v1/admin/orders` | `status`, `payment_status`, `q`, `date_from`, `date_to`, `page`, `page_size` | — |
 | GET | `/api/v1/admin/orders/{order_id}` | — | — |
 | POST | `/api/v1/admin/orders/{order_id}/cancel` | — | `AdminCancel` |
-| POST | `/api/v1/admin/orders/{order_id}/refund` | — | — |
+| POST | `/api/v1/admin/orders/{order_id}/refund` | — | `RefundSent` |
+| GET | `/api/v1/admin/payments/upi-pending` | — | — |
+| POST | `/api/v1/admin/payments/{payment_id}/review` | — | `PaymentReview` |
+| GET | `/api/v1/admin/finance/balances` | — | — |
+| GET | `/api/v1/admin/sellers/{seller_id}/settlements` | — | — |
+| POST | `/api/v1/admin/sellers/{seller_id}/settlements` | — | `SettlementIn` |
+| PUT | `/api/v1/admin/settings/upi` | — | `UpiSettingsIn` |
 | GET | `/api/v1/admin/finance/summary` | — | — |
 | GET | `/api/v1/admin/finance/payments` | `status`, `q`, `page`, `page_size` | — |
 | GET | `/api/v1/admin/finance/payouts` | `status`, `page`, `page_size` | — |
@@ -183,8 +181,12 @@ Access: **Administrator**
 - **CategoryIn**: `name`* (string), `slug` (string/null), `description` (string/null), `image_path` (string/null), `sort_order` (integer), `is_active` (boolean)
 - **CategoryPatch**: `name` (string/null), `description` (string/null), `image_path` (string/null), `sort_order` (integer/null), `is_active` (boolean/null)
 - **CheckoutItem**: `product_id`* (string), `quantity`* (integer)
-- **CheckoutRequest**: `idempotency_key`* (string), `contact_name`* (string), `contact_phone`* (string), `buyer_note` (string/null), `payment_method` (pay_on_collection \| online), `items` (array/null)
-- **PayRequest**: `return_url` (string/null; app link only)
+- **CheckoutRequest**: `idempotency_key`* (string), `contact_name`* (string), `contact_phone`* (string), `buyer_note` (string/null), `payment_method` (pay_on_collection \| admin_upi), `items` (array/null)
+- **UpiPaymentIn**: `utr`* (12 digits), `proof_path` (string/null; the buyer's own folder in `payment-proofs`)
+- **PaymentReview**: `action`* (approve \| reject), `reason` (required to reject)
+- **RefundSent**: `reference`* (string, the UPI reference of the refund sent)
+- **SettlementIn**: `direction`* (to_seller \| from_seller), `amount_paise`* (integer), `method`* (upi \| cash \| bank), `reference`, `note`
+- **UpiSettingsIn**: `upi_id`* (empty turns UPI off), `payee_name`*
 - **CommissionIn**: `commission_rate_bps`* (integer)
 - **ComplaintIn**: `type`* (order_issue \| product_report \| seller_report \| buyer_report \| payment_issue \| other), `order_id` (string/null), `product_id` (string/null), `against_user_id` (string/null), `subject`* (string), `description`* (string), `evidence_paths` (array)
 - **ComplaintMessage**: `message`* (string)

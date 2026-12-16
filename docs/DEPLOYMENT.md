@@ -4,7 +4,7 @@ Live as of 15 Dec 2026:
 
 | Part | Where | Status |
 |---|---|---|
-| Database + Auth + Storage | Supabase `campcart` (`ptzjfymlhixeizixruvn`, Mumbai) | 4 migrations applied; security advisor: 0 issues |
+| Database + Auth + Storage | Supabase `campcart` (`ptzjfymlhixeizixruvn`, Mumbai) | 5 migrations applied; security advisor: 0 issues |
 | API | Render `campcart-api` → https://campcart-api.onrender.com (free plan, Singapore) | `/health` ok |
 | Admin portal | Vercel `campcart-admin` → https://campcart-admin.vercel.app (root `admin`) | live; email and Google sign-in used successfully |
 | Mobile (Android) | Expo project `@reyhaanss-team/campcart` (`84faf1fd-b912-4dad-89cc-bc86bdd5f38a`), profile `preview` | APK built; device testing in progress |
@@ -16,7 +16,7 @@ Live as of 15 Dec 2026:
   - Redirect URLs: `https://campcart-admin.vercel.app/**`, `campcart://**`, and `exp://**` (only needed for Expo Go)
 - **Supabase → Authentication → Providers → Google**: Client ID and secret from the Google Cloud OAuth client (Web application) whose redirect URI is `https://ptzjfymlhixeizixruvn.supabase.co/auth/v1/callback`.
 - **Google Cloud → Google Auth Platform → Audience**: while the app is in *Testing*, only listed test users can use Google sign-in. **Publish app** to open it to everyone.
-- **Render env**: `DATABASE_URL` (Supabase *Session pooler* URI, IPv4), `SUPABASE_URL`, `CORS_ORIGINS=https://campcart-admin.vercel.app,http://localhost:5173`, and the payment variables `PAYMENT_PROVIDER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `PUBLIC_API_URL` (see Online payments below). `SUPABASE_JWT_SECRET` stays empty: the project uses asymmetric JWT signing keys, verified through JWKS.
+- **Render env**: `DATABASE_URL` (Supabase *Session pooler* URI, IPv4), `SUPABASE_URL`, `CORS_ORIGINS=https://campcart-admin.vercel.app,http://localhost:5173`. `SUPABASE_JWT_SECRET` stays empty: the project uses asymmetric JWT signing keys, verified through JWKS.
 - **Vercel env**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_URL`.
 - **Expo project → GitHub**: connected to `reyhaan07/Campcart`, base directory `/mobile`.
 
@@ -35,15 +35,17 @@ No secret is committed. The mobile app and admin portal contain only the Supabas
 - `mobile/.npmrc` sets `legacy-peer-deps=true`. EAS runs `npm ci`, which otherwise rejects the lock file (jest-expo 58's watch plugin wants jest 30).
 - `app.json` must keep `owner` and `extra.eas.projectId`; builds fail in non-interactive mode without them.
 
-### Online payments (Razorpay)
-- **Off by default.** Online payment is enabled only when `PAYMENT_PROVIDER=razorpay` and both `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set on Render. Until then, the app offers only pay on collection.
-- **Secrets:** `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` live only in Render. The apps never see them; the key ID is public.
-- **Webhook URL:** `https://campcart-api.onrender.com/api/v1/payments/razorpay/webhook`, with events `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`.
-- **Live mode:** after KYC, swap in live keys and a live-mode webhook. No code changes are needed. Step-by-step instructions are in MANUAL_STEPS.md §5.
-- **Rules:**
-  - Unpaid online orders are cancelled after 30 minutes and their stock is released.
-  - Cancelling a paid order refunds it in full.
-  - A refund Razorpay rejects is logged, and admins are notified; retry it from the order page in the admin portal.
+### Payments (cash or UPI to CampCart)
+- **No payment keys.** The only setting is CampCart's UPI ID, under Admin portal → **Settings → CampCart UPI**. Leave it empty to offer cash only.
+- **UPI flow:**
+  1. The seller accepts the order.
+  2. The buyer sees a QR / UPI link with the exact amount and order number, pays, and enters the 12-digit UTR (plus an optional screenshot, stored in the private `payment-proofs` bucket).
+  3. An admin matches the UTR in the bank app: **Finance → UPI to check → Approve / Reject**.
+  4. The seller hands over only once the order is paid.
+- **Cash flow:** the seller completes the order and confirms the cash, which reports it to CampCart. The commission is added to what the seller owes.
+- **Seller balances:** in **Finance → Seller balances**, admins see who owes whom and record each transfer as a settlement (direction, amount, method, reference). Sellers see the same balance in the app.
+- **Refunds:** cancelling a paid UPI order creates a refund task, which shows as a red banner on the order. Send the money back by UPI and record the reference.
+- **Removed:** the earlier Razorpay integration is gone. If `RAZORPAY_*`, `PAYMENT_PROVIDER` or `PUBLIC_API_URL` are still set on Render, they're unused and can be deleted.
 
 ### Push notifications (not enabled yet)
 Android push needs Firebase Cloud Messaging:

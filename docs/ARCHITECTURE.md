@@ -39,7 +39,7 @@
 - **No overselling.** Checkout locks the product rows (`SELECT … FOR UPDATE`, in id order to avoid deadlocks), decrements with `stock >= qty` guarded updates, and the `stock >= 0` constraint is the last line of defence. Tested with 6 concurrent buyers for 3 units.
 - **Explicit state machines.** Order and product transitions are whitelisted per role in code (`services/orders.py`, admin/seller product actions); the API never accepts a free-form status.
 - **Campus pickup model.** Statuses: Pending → Confirmed → Ready for collection → Completed, or Cancelled. Payment is "pay on collection": the seller confirms receipt when completing, which records a verified `cash_on_collection` payment.
-- **Online payments isolated.** `services/payments.py` defines the provider interface; until a gateway is configured, `payment_method: "online"` returns 503 and nothing pretends to be paid.
+- **Payments without a gateway.** Buyers pay either the seller in cash, or CampCart's UPI ID after the seller accepts. UPI to a personal ID can't be verified by software, so an admin confirms every UTR. Money between CampCart and each seller is one running balance (UPI earnings owed to the seller minus commission owed on cash sales), settled by recorded transfers (`services/payments.py`).
 
 ## Repository layout
 

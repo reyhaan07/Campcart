@@ -23,6 +23,7 @@ const ComplaintDetail = lazy(() => import("./pages/ComplaintDetail"));
 const Reports = lazy(() => import("./pages/Reports"));
 const ActivityLog = lazy(() => import("./pages/ActivityLog"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
+const Notifications = lazy(() => import("./pages/Notifications"));
 
 function RequireAdmin({ children }: { children: ReactNode }) {
   const { admin, loading } = useAuth();
@@ -58,6 +59,7 @@ export default function App() {
               <Route path="reports" element={<Reports />} />
               <Route path="activity" element={<ActivityLog />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="notifications" element={<Notifications />} />
               <Route path="*" element={<div className="py-20 text-center text-slate-500">Page not found.</div>} />
             </Route>
           </Routes>

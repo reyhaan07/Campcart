@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.engine import Connection
 
-from app.api import admin, cart, catalog, complaints, me, orders, payments, seller
+from app.api import admin, cart, catalog, complaints, me, orders, seller
 from app.core.config import get_settings
 from app.core.db import get_db, scalar
 from app.core.errors import install_error_handlers
@@ -31,7 +31,7 @@ def create_app() -> FastAPI:
         max_age=600,
     )
 
-    for r in (catalog.router, me.router, cart.router, orders.router, seller.router, complaints.router, admin.router, payments.router):
+    for r in (catalog.router, me.router, cart.router, orders.router, seller.router, complaints.router, admin.router):
         app.include_router(r, prefix="/api/v1")
 
     @app.get("/health", tags=["health"])

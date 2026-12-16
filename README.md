@@ -10,7 +10,7 @@ A campus marketplace: students buy and sell books, calculators, notes and gear, 
 | Database, auth, files | Supabase Postgres + Auth + Storage, RLS on every table | `supabase/` |
 | Hosting | Render (API), Vercel (admin), Expo EAS (mobile) | `render.yaml`, `admin/vercel.json`, `mobile/eas.json` |
 
-**Business model:** campus pickup, pay on collection (cash/UPI to the seller), 5% platform commission (admin-configurable), admin approval for every seller and every product. Online payments are designed in but switched off until a gateway (Cashfree recommended) is configured.
+**Business model:** campus pickup, pay cash to the seller or UPI to CampCart (admin-confirmed), 5% platform commission (admin-configurable), admin approval for every seller and every product. Online payments are designed in but switched off until a gateway (Cashfree recommended) is configured.
 
 ## Quick start
 
