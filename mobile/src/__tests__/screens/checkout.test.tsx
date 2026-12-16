@@ -85,4 +85,25 @@ describe("Checkout screen", () => {
     expect(await screen.findByText("Confirm you will collect and pay at pickup.")).toBeTruthy();
     expect(mockApi.post).not.toHaveBeenCalled();
   });
+
+  it("offers online payment when enabled and opens payment on the order screen", async () => {
+    mockApi.get.mockImplementation(async (path) => path === "/payments/config"
+      ? { online_enabled: true, provider: "razorpay", test_mode: true } : cart([item()]));
+    mockApi.post.mockResolvedValue({ orders: [{ id: "o9" }] });
+    await render(<Checkout />);
+    await fireEvent.press(await screen.findByLabelText("Pay online now"));
+    expect(screen.getByText(/Test mode: no real money/)).toBeTruthy();
+    await fill();
+    await fireEvent.press(screen.getByText("Place order"));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/order/[id]", params: { id: "o9", placed: "1", pay: "1" } }));
+    expect((mockApi.post.mock.calls[0][1] as { payment_method: string }).payment_method).toBe("online");
+  });
+
+  it("hides online payment when it isn't configured", async () => {
+    mockApi.get.mockImplementation(async (path) => path === "/payments/config"
+      ? { online_enabled: false, provider: null, test_mode: false } : cart([item()]));
+    await render(<Checkout />);
+    expect(await screen.findByText("Online payment is not available yet.")).toBeTruthy();
+    expect(screen.queryByLabelText("Pay online now")).toBeNull();
+  });
 });

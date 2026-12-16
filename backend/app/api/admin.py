@@ -472,6 +472,24 @@ def cancel_order(order_id: UUID, body: AdminCancel, request: Request, admin: Cur
     log_admin(conn, request, admin.id, "order_cancelled", "order", str(order_id), {"reason": body.reason})
     return order(order_id, admin, conn)
 
+@router.post("/orders/{order_id}/refund")
+def refund_order(order_id: UUID, request: Request, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    """Refund a cancelled order's online payment, e.g. to retry after the gateway failed earlier."""
+    from app.services.payments import refund_order as do_refund
+    o = row(conn, "select status::text, payment_method::text, payment_status::text from orders where id = cast(:id as uuid) for update", id=str(order_id))
+    if not o:
+        raise not_found("Order")
+    if o["status"] != "cancelled":
+        raise conflict("order_not_cancelled", "Cancel the order before refunding it")
+    if o["payment_method"] != "online" or o["payment_status"] != "paid":
+        raise conflict("nothing_to_refund", "This order has no online payment waiting to be refunded")
+    result = do_refund(conn, str(order_id), "Refund issued by admin", admin.id)
+    log_admin(conn, request, admin.id, "order_refunded", "order", str(order_id), result or {})
+    # A failed attempt is recorded (and must not be rolled back), so report it in the response instead of raising.
+    detail = order(order_id, admin, conn)
+    detail["refund_result"] = result
+    return detail
+
 # ---------------------------------------------------------------- finance
 
 

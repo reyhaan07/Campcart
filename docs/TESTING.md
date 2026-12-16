@@ -2,13 +2,13 @@
 
 | Suite | Tool | Count | Runs against | Command |
 |---|---|---|---|---|
-| Backend API + business rules | pytest | 68 | Fresh Postgres 16 built from the real migrations | `cd backend && pytest -q` |
+| Backend API + business rules + payments | pytest | 86 | Fresh Postgres 16 built from the real migrations | `cd backend && pytest -q` |
 | Database RLS (part of the above) | pytest + psycopg | 8 | Same DB, queried as the `anon` / `authenticated` roles | `pytest tests/test_rls.py` |
 | Admin portal end-to-end | Playwright (Chrome) | 18 (+2 opt-in) | Production build → real FastAPI → seeded local Postgres | `cd admin && npm run test:e2e` |
-| Mobile logic + screens | Jest (jest-expo) + React Native Testing Library | 48 | Node | `cd mobile && npm test` |
+| Mobile logic + screens | Jest (jest-expo) + React Native Testing Library | 57 | Node | `cd mobile && npm test` |
 | Mobile static checks | ESLint (0 warnings), tsc + typed routes, Metro Android bundle | — | — | `npx eslint src`, `npx tsc --noEmit`, `npx expo export --platform android` |
 
-**Last run: 16 Dec 2026.** Results: 68/68 backend, 18/18 browser, 48/48 mobile. All passed. A suite is only reported as passing if it was actually run.
+**Last run: 16 Dec 2026.** Results: 86/86 backend, 18/18 browser, 57/57 mobile. All passed. A suite is only reported as passing if it was actually run.
 
 The two opt-in Playwright specs (`screenshots.spec.ts`, `mobile-web.spec.ts`) produce screenshots and only run when their env flag is set.
 
@@ -47,11 +47,21 @@ Only Supabase Auth's HTTP endpoints are stubbed, returning correctly signed toke
 - **Mobile logic:** OAuth redirect handling (code, tokens, errors), WebCrypto polyfill, formatting helpers.
 - **Error cases:**
   - bad requests: invalid input, empty cart, invalid status transitions;
+  - payments: gateway down (502), paying someone else's or a pay-at-pickup order;
   - access: unauthorized and cross-user requests, expired or forged tokens;
   - duplicates: duplicate checkout, duplicate complaint, duplicate category;
   - stock: out-of-stock, concurrent checkout;
   - other: online payment not configured, rate limiting.
+- **Online payments (Razorpay, HTTP mocked):**
+  - gateway order created from the DB amount, only once;
+  - checkout page renders server values, escapes buyer text and never exposes secrets;
+  - callback signature check, failed and cancelled payments, safe return links;
+  - webhook signature, duplicate webhook + callback recorded once, amount mismatch refused;
+  - seller can't accept unpaid orders;
+  - refunds on cancel, failed refund + admin retry, refund webhooks;
+  - unpaid-order expiry releasing stock, late payment auto-refunded.
 - **Mutation checks:** I deliberately broke code to make sure the tests notice:
+  - payments: skipping the signature check, the amount check, the idempotency guard, the refund on cancel, the "accept only when paid" rule, or sending a wrong amount to Razorpay: each made a test fail;
   - the order state machine, buyer/seller ownership checks and stock locking: the backend suite failed;
   - the checkout idempotency key and phone-number cleaning: the mobile screen tests failed.
 
