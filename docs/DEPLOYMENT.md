@@ -1,61 +1,62 @@
 # Deployment
 
-Nothing here has been deployed yet. Each step needs your go-ahead (and some need your accounts).
+Live as of 15 Dec 2026:
 
-## 0. Before you start
+| Part | Where | Status |
+|---|---|---|
+| Database + Auth + Storage | Supabase `campcart` (`ptzjfymlhixeizixruvn`, Mumbai) | 4 migrations applied; security advisor: 0 issues |
+| API | Render `campcart-api` → https://campcart-api.onrender.com (free plan, Singapore) | `/health` ok |
+| Admin portal | Vercel `campcart-admin` → https://campcart-admin.vercel.app (root `admin`) | live; email and Google sign-in used successfully |
+| Mobile (Android) | Expo project `@reyhaanss-team/campcart` (`84faf1fd-b912-4dad-89cc-bc86bdd5f38a`), profile `preview` | APK built; device testing in progress |
 
-- Push the repo to GitHub (Render and Vercel deploy from it).
-- Supabase → **Authentication → Providers → Email**: keep "Confirm email" on.
-- Supabase → **Authentication → URL Configuration**: add redirect URLs `campcart://**` (mobile) and `https://<admin-domain>/reset-password` (admin).
-- Supabase → **Authentication → Policies**: minimum password length 8 and leaked-password protection if available on your plan.
+## Configuration that lives outside the repo
 
-## 1. Database (Supabase): done
+- **Supabase → Authentication → URL Configuration**
+  - Site URL: `https://campcart-admin.vercel.app`
+  - Redirect URLs: `https://campcart-admin.vercel.app/**`, `campcart://**`, and `exp://**` (only needed for Expo Go)
+- **Supabase → Authentication → Providers → Google**: Client ID and secret from the Google Cloud OAuth client (Web application) whose redirect URI is `https://ptzjfymlhixeizixruvn.supabase.co/auth/v1/callback`.
+- **Google Cloud → Google Auth Platform → Audience**: while the app is in *Testing*, only listed test users can use Google sign-in. **Publish app** to open it to everyone.
+- **Render env**: `DATABASE_URL` (Supabase *Session pooler* URI, IPv4), `SUPABASE_URL`, `CORS_ORIGINS=https://campcart-admin.vercel.app,http://localhost:5173`. `SUPABASE_JWT_SECRET` stays empty: the project uses asymmetric JWT signing keys, verified through JWKS.
+- **Vercel env**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_URL`.
+- **Expo project → GitHub**: connected to `reyhaan07/Campcart`, base directory `/mobile`.
 
-All 4 migrations are applied to `campcart` (`ptzjfymlhixeizixruvn`) and the security advisor reports 0 issues. For a fresh project, apply `supabase/migrations/*.sql` in filename order.
+No secret is committed. The mobile app and admin portal contain only the Supabase URL and the *publishable* key.
 
-## 2. Backend (Render)
+## Redeploying
 
-1. Render → New → **Blueprint** → pick the repo. `render.yaml` creates `campcart-api` (Singapore, free plan).
-2. Fill the `sync: false` variables when prompted:
-   - `DATABASE_URL`: Supabase → **Connect** → *Session pooler* URI, with your DB password.
-   - `SUPABASE_JWT_SECRET`: only if Supabase → Project Settings → JWT Keys shows a legacy HS256 secret in use.
-   - `CORS_ORIGINS`: your admin URL from step 3 (update after Vercel gives you one).
-3. Check `https://campcart-api.onrender.com/health` → `{"status":"ok","database":"ok"}`.
+- **API:** push to `main`, and Render redeploys automatically (Blueprint `render.yaml`).
+- **Admin:** push to `main`, and Vercel builds production. If the Git hook doesn't fire (this happened once), redeploy the latest `main` commit from the Vercel dashboard.
+- **Database:** add a new file in `supabase/migrations/` and apply it to the live project. Migrations are additive; never edit an applied one.
+- **Mobile APK:** expo.dev → campcart → **Build from GitHub** → Android, profile `preview`, branch `main`. Or, with the CLI: `cd mobile && npx eas-cli build -p android --profile preview`. The build takes about 15 minutes on the free tier; the APK link expires after 14 days.
+- **Play Store:** use the `production` profile (AAB, auto-incrementing version code). This needs a Google Play developer account.
+- **iOS:** needs an Apple Developer account. The config (`bundleIdentifier`, permission texts) is ready.
 
-The free plan sleeps after 15 minutes idle, so the first request then takes ~30–60 s. Upgrade to a paid instance for real users.
+### EAS Build notes
+- `mobile/.npmrc` sets `legacy-peer-deps=true`. EAS runs `npm ci`, which otherwise rejects the lock file (jest-expo 58's watch plugin wants jest 30).
+- `app.json` must keep `owner` and `extra.eas.projectId`; builds fail in non-interactive mode without them.
 
-## 3. Admin portal (Vercel)
+### Push notifications (not enabled yet)
+Android push needs Firebase Cloud Messaging:
+1. Create a Firebase project and add an Android app with package `app.campcart.mobile`.
+2. Download `google-services.json` and commit it as `mobile/google-services.json`. It isn't a secret: it identifies the app and can't send messages. Set `"android.googleServicesFile": "./google-services.json"` in `app.json`.
+3. In Firebase → Project settings → Service accounts, generate a private key. **This one is secret.** Upload it on expo.dev → campcart → Credentials → Android → `app.campcart.mobile` → *FCM V1 service account key*. Never commit it or paste it in chat.
+4. Rebuild the APK. Until then, `registerForPush` fails quietly and only the in-app notification list works.
 
-1. Vercel → Add New Project → repo → **Root Directory `admin`** (framework auto-detected as Vite).
-2. Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_URL=https://campcart-api.onrender.com`.
-3. Deploy. `vercel.json` adds SPA routing and security headers.
-4. Put the Vercel URL into Render's `CORS_ORIGINS` and Supabase's redirect URLs.
+## Smoke test after a deploy
 
-## 4. Mobile (Expo EAS)
-
-```bash
-cd mobile
-npx eas-cli@latest login
-npx eas-cli@latest init                     # writes extra.eas.projectId into app.json (enables push)
-# edit eas.json → EXPO_PUBLIC_API_URL if your Render URL differs
-npx eas-cli@latest env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://ptzjfymlhixeizixruvn.supabase.co --environment production
-npx eas-cli@latest env:create --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value sb_publishable_... --environment production
-npx eas-cli@latest build -p android --profile preview      # installable APK for testing
-npx eas-cli@latest build -p android --profile production   # AAB for Google Play
-```
-
-iOS needs an Apple Developer account (paid). The iOS config (`bundleIdentifier`, permission texts) is ready.
-
-## 5. Smoke test after deploying
-
-1. Sign up in the app → confirm email → log in.
-2. Promote yourself to admin (SQL in ENVIRONMENT_SETUP.md) → admin portal login works; a non-admin account is refused.
-3. Create a category in the portal.
-4. From a second account: apply as seller with an ID photo → approve in portal → add a product with a photo → submit → approve.
-5. From the first account: add to cart → checkout → seller accepts → ready → completes with payment → buyer leaves a review.
-6. Check the dashboard numbers, activity log and seller earnings.
+1. `GET https://campcart-api.onrender.com/health` returns `{"status":"ok","database":"ok"}`.
+2. The admin portal signs in (email and Google), and a non-admin account is refused.
+3. Phone: sign in → Complete profile → Home.
+4. Seller flow: apply → approve in portal → add a product → approve → visible to buyers.
+5. Order flow: buyer checks out → seller confirms → ready → completed with payment → buyer reviews.
 
 ## Rollback
 
-- Render/Vercel: redeploy the previous successful deploy from the dashboard.
-- Database: migrations are additive. Restore from Supabase backups for data issues (see DATABASE_SCHEMA.md).
+- **Render/Vercel:** redeploy the previous successful deploy from the dashboard.
+- **Mobile:** reinstall the previous APK (build list on expo.dev).
+- **Database:** migrations are additive. For data problems, restore from Supabase backups (daily on the free plan; Pro adds point-in-time recovery).
+
+## Free-tier limits
+
+- Render sleeps after 15 minutes idle, so the first request takes 30–60 s.
+- Supabase pauses free projects after about a week with no activity. Restore the project from the dashboard if that happens.

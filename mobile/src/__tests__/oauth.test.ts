@@ -7,7 +7,7 @@ jest.mock("@/lib/supabase", () => ({ supabase: { auth: { exchangeCodeForSession:
 jest.mock("expo-web-browser", () => ({ maybeCompleteAuthSession: jest.fn(), openAuthSessionAsync: jest.fn() }));
 jest.mock("expo-linking", () => ({ createURL: (p: string) => `campcart://${p}` }));
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+ 
 const { completeAuthFromUrl } = require("@/lib/oauth") as typeof import("@/lib/oauth");
 
 describe("completeAuthFromUrl", () => {

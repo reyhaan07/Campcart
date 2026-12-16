@@ -39,6 +39,7 @@ cd mobile && npm test            # 27 unit tests; plus npx tsc --noEmit
 ## Documentation
 
 - [Implementation report](docs/IMPLEMENTATION_REPORT.md): what's done, how each feature was verified, what's left
+- [Manual steps](docs/MANUAL_STEPS.md): the few things that need your accounts (APK test, categories, Google publish, Firebase push)
 - [Architecture](docs/ARCHITECTURE.md) · [Database schema](docs/DATABASE_SCHEMA.md) · [API reference](docs/API_DOCUMENTATION.md)
 - [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · [Environment setup](docs/ENVIRONMENT_SETUP.md)
 

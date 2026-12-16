@@ -25,7 +25,9 @@ export default function Users() {
           <>
             <Table rows={list.data.items} rowKey={(r) => r.id} onRowClick={(r) => nav(`/users/${r.id}`)} empty="No users match these filters."
               columns={[
-                { header: "Name", cell: (r) => <div><div className="font-medium text-slate-900">{r.full_name || "—"}</div><div className="text-xs text-slate-500">{r.email}</div></div> },
+                { header: "Name", cell: (r) => r.full_name
+                    ? <div><div className="font-medium text-slate-900">{r.full_name}</div><div className="text-xs text-slate-500">{r.email}</div></div>
+                    : <div><div className="font-medium text-slate-900">{r.email}</div><div className="text-xs italic text-slate-400">No name yet</div></div> },
                 { header: "Phone", cell: (r) => r.phone ?? "—" },
                 { header: "Roles", cell: (r) => <div className="flex gap-1">{r.roles.map((x) => <Badge key={x}>{x}</Badge>)}</div> },
                 { header: "Status", cell: (r) => <Badge status={r.status} /> },
