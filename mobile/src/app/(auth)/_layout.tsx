@@ -5,7 +5,7 @@ import { stackOptions } from "@/components/nav";
 
 export default function AuthLayout() {
   const { session, ready } = useAuth();
-  if (!ready) return <Loading />;
+  if (!ready) return <Loading full />;
   if (session) return <Redirect href="/" />;
   return (
     <Stack screenOptions={stackOptions}>

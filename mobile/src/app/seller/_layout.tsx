@@ -8,7 +8,7 @@ export default function SellerLayout() {
   const { session, me, ready } = useAuth();
   const segments = useSegments();
   const onApply = segments[segments.length - 1] === "apply";
-  if (!ready || (session && !me)) return <Loading />;
+  if (!ready || (session && !me)) return <Loading full />;
   if (!session) return <Redirect href="/login" />;
   if (!onApply && me?.seller?.status !== "approved") return <Redirect href="/account" />;
   return (

@@ -40,3 +40,15 @@ describe("animated UI states", () => {
     expect(screen.getByText("The seller will confirm it soon.")).toBeTruthy();
   });
 });
+
+describe("Loading", () => {
+  it("explains the server wake-up when loading takes more than a few seconds", async () => {
+    jest.useFakeTimers();
+    await render(<Loading />);
+    expect(screen.queryByText("Waking up CampCart…")).toBeNull();
+    const { act } = require("@testing-library/react-native");
+    await act(async () => { jest.advanceTimersByTime(4100); });
+    expect(screen.getByText("Waking up CampCart…")).toBeTruthy();
+    jest.useRealTimers();
+  });
+});

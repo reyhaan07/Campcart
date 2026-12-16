@@ -33,7 +33,7 @@ export default function AuthCallback() {
     return () => clearTimeout(t);
   }, []);
 
-  if (session || !error) return <Loading />;
+  if (session || !error) return <Loading full />;
   return (
     <Screen>
       <InlineError message={error} />
