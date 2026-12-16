@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, FlatList, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { alert } from "@/lib/alert";
+import { FlatList, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -34,7 +35,7 @@ export default function ProductScreen() {
           if (ok === undefined) return;
           void refreshMe();
           if (thenCheckout) router.push({ pathname: "/checkout", params: { buy_now: p.id, qty: String(qty) } });
-          else Alert.alert("Added to cart", `${p.name} × ${qty}`, [{ text: "Keep shopping" }, { text: "View cart", onPress: () => router.push("/cart") }]);
+          else alert("Added to cart", `${p.name} × ${qty}`, [{ text: "Keep shopping" }, { text: "View cart", onPress: () => router.push("/cart") }]);
         };
         const toggleWish = () => act.run(async () => {
           if (wished) await api.del(`/wishlist/${p.id}`); else await api.post("/wishlist", { product_id: p.id });

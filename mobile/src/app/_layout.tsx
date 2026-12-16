@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { configError } from "@/lib/supabase";
@@ -14,6 +14,8 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
+        {/* In a desktop browser, keep the phone-shaped layout centred instead of stretching it. */}
+        <View style={Platform.OS === "web" ? { flex: 1, width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: C.bg, boxShadow: "0 0 24px rgba(15,23,42,0.08)" } : { flex: 1 }}>
         <Stack screenOptions={{ headerTintColor: C.brand, headerTitleStyle: { color: C.text }, headerBackButtonDisplayMode: "minimal", contentStyle: { backgroundColor: C.bg } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -33,6 +35,7 @@ export default function RootLayout() {
           <Stack.Screen name="auth/callback" options={{ title: "Signing in…", headerShown: false }} />
           <Stack.Screen name="seller" options={{ headerShown: false }} />
         </Stack>
+        </View>
       </AuthProvider>
     </SafeAreaProvider>
   );

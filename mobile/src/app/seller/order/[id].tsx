@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Linking, Text, View } from "react-native";
+import { alert } from "@/lib/alert";
+import { Linking, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { api } from "@/services/api";
 import { useAction, useApi } from "@/hooks/useApi";
@@ -81,7 +82,7 @@ export default function SellerOrder() {
                   : <Notice tone="info">Collect {money(o.total_paise)} from {o.contact_name} before confirming.</Notice>}
                 <Checkbox checked={paid} onChange={setPaid}>{o.payment_method === "admin_upi" ? "I handed over the items." : `I handed over the item and received ${money(o.total_paise)} in cash (this reports it to CampCart).`}</Checkbox>
                 <Button title="Complete order" busy={act.busy} disabled={!paid} onPress={() =>
-                  Alert.alert("Complete this order?", "This records the payment and can't be undone.", [{ text: "Cancel" }, { text: "Complete", onPress: () => run("complete", { payment_received: true }) }])} />
+                  alert("Complete this order?", "This records the payment and can't be undone.", [{ text: "Cancel" }, { text: "Complete", onPress: () => run("complete", { payment_received: true }) }])} />
                 <Button variant="danger" title="Buyer didn't show up — cancel" onPress={() => setCancelMode(true)} style={{ marginTop: S.sm }} />
               </Card>
             )}

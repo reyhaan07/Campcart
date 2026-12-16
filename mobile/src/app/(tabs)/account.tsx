@@ -1,4 +1,5 @@
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { alert } from "@/lib/alert";
 import { router, type Href } from "expo-router";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -60,7 +61,7 @@ export default function Account() {
       <Card>
         <Item icon="person-outline" label="Edit profile" onPress={go("/profile-edit")} />
         <Item icon="key-outline" label="Change password" onPress={go("/change-password")} />
-        <Item icon="log-out-outline" label="Log out" danger onPress={() => Alert.alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() }])} />
+        <Item icon="log-out-outline" label="Log out" danger onPress={() => alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() }])} />
       </Card>
     </Screen>
   );

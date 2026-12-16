@@ -19,3 +19,18 @@ describe("webcrypto polyfill", () => {
     g.crypto = saved;
   });
 });
+
+describe("webcrypto polyfill in a browser", () => {
+  it("leaves a read-only window.crypto alone", () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    const original = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+    const browserCrypto = { getRandomValues: () => null, subtle: { digest: () => Promise.resolve(new ArrayBuffer(0)) } };
+    Object.defineProperty(globalThis, "crypto", { get: () => browserCrypto, configurable: true });
+    try {
+      expect(() => jest.isolateModules(() => { require("@/lib/webcrypto"); })).not.toThrow();
+      expect(g.crypto).toBe(browserCrypto);
+    } finally {
+      if (original) Object.defineProperty(globalThis, "crypto", original); else delete g.crypto;
+    }
+  });
+});
