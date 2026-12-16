@@ -4,13 +4,22 @@ A campus marketplace: students buy and sell books, calculators, notes and gear, 
 
 | Part | Stack | Folder |
 |---|---|---|
-| Mobile app (buyers **and** sellers) | Expo SDK 58, React Native, TypeScript, Expo Router | `mobile/` |
+| Buyer & seller app (Android + website) | Expo SDK 58, React Native (+ react-native-web), TypeScript, Expo Router | `mobile/` |
 | Admin portal | React 19, Vite, TypeScript, Tailwind 4, Recharts | `admin/` |
 | API | Python, FastAPI, SQLAlchemy Core, Pydantic | `backend/` |
 | Database, auth, files | Supabase Postgres + Auth + Storage, RLS on every table | `supabase/` |
-| Hosting | Render (API), Vercel (admin), Expo EAS (mobile) | `render.yaml`, `admin/vercel.json`, `mobile/eas.json` |
+| Hosting | Render (API), Vercel (admin portal + buyer/seller website), Expo EAS (Android app) | `render.yaml`, `admin/vercel.json`, `mobile/vercel.json`, `mobile/eas.json` |
 
-**Business model:** campus pickup, pay cash to the seller or UPI to CampCart (admin-confirmed), 5% platform commission (admin-configurable), admin approval for every seller and every product. Online payments are designed in but switched off until a gateway (Cashfree recommended) is configured.
+**Business model:** campus pickup, pay cash to the seller or UPI to CampCart (admin-confirmed), 5% platform commission (admin-configurable), admin approval for every seller and every product.
+
+## Live links
+
+| Who | Link | Notes |
+|---|---|---|
+| Buyers & sellers (website) | **https://campcart-app.vercel.app** | Same app as the phone app; works in phone and laptop browsers |
+| Buyers & sellers (Android app) | [Latest APK](https://expo.dev/artifacts/eas/AzFf9NOF3TzsABFENe49ImzjhZY9chI5_whjThef354.apk) · [all builds](https://expo.dev/accounts/reyhaanss-team/projects/campcart/builds) | APK download links expire after ~2 weeks; newer builds appear on the builds page |
+| Admin portal | **https://campcart-admin.vercel.app** | Admin accounts only (Google sign-in) |
+| API | https://campcart-api.onrender.com ([health check](https://campcart-api.onrender.com/health)) | Free plan: the first request after 15 idle minutes takes about a minute |
 
 ## Quick start
 
@@ -31,9 +40,9 @@ Full instructions: [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md).
 ## Tests
 
 ```bash
-cd backend && pytest -q          # 68 tests: API, business rules, security, RLS
-cd admin && npm run test:e2e     # 13 browser tests against the real API
-cd mobile && npm test            # 27 unit tests; plus npx tsc --noEmit
+cd backend && pytest -q          # 75 tests: API, business rules, payments, security, RLS
+cd admin && npm run test:e2e     # 22 browser tests against the real API
+cd mobile && npm test            # 62 unit/screen tests; plus npx tsc --noEmit
 ```
 
 ## Documentation
@@ -45,4 +54,4 @@ cd mobile && npm test            # 27 unit tests; plus npx tsc --noEmit
 
 ## Status
 
-Not production-ready yet: nothing is deployed, the API hasn't run against the live database, and the mobile app hasn't run on a phone. See the report for the exact list.
+Deployed and in testing: the API, admin portal, buyer/seller website and Android APK above all run against the live Supabase project. Not production-ready yet. Still open: push notifications (Firebase), publishing the Google sign-in app beyond test users, and the free hosting plans (the API sleeps when idle). See the [implementation report](docs/IMPLEMENTATION_REPORT.md) and [manual steps](docs/MANUAL_STEPS.md) for the exact list.
