@@ -56,7 +56,7 @@ export default function Checkout() {
             <View style={{ gap: S.sm }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <Text style={{ color: C.muted, fontSize: 16 }}>{upi ? "Pay CampCart by UPI" : "Pay cash at pickup"}</Text>
-                <Text style={{ fontWeight: "800", fontSize: 18 }}>{money(total)}</Text>
+                <Text style={{ color: C.text, fontWeight: "800", fontSize: 18 }}>{money(total)}</Text>
               </View>
               <Button title="Place order" busy={act.busy} disabled={!lines.length || blocked} onPress={place} />
             </View>
@@ -107,7 +107,7 @@ function PayOption({ selected, onPress, title, text }: { selected: boolean; onPr
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={title}
       style={{ borderWidth: selected ? 2 : 1, borderColor: selected ? C.brand : C.border, borderRadius: 12, padding: S.md, marginBottom: S.sm, backgroundColor: C.card }}>
-      <Text style={{ fontWeight: "700" }}>{title}</Text>
+      <Text style={{ color: C.text, fontWeight: "700" }}>{title}</Text>
       <Muted>{text}</Muted>
     </Pressable>
   );

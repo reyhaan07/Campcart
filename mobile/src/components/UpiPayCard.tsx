@@ -39,12 +39,12 @@ export function UpiPayCard({ order, onSubmitted }: { order: OrderDetail; onSubmi
 
   return (
     <Card style={{ marginTop: S.md }}>
-      <Text style={{ fontWeight: "700", fontSize: 16 }}>Pay {money(pay.amount_paise)} to CampCart</Text>
+      <Text style={{ color: C.text, fontWeight: "700", fontSize: 16 }}>Pay {money(pay.amount_paise)} to CampCart</Text>
       {claim?.status === "failed" && <Notice tone="danger">Your last payment report (UTR {claim.utr}) wasn’t found: {claim.failure_reason}</Notice>}
       <Muted>The seller accepted your order. Pay CampCart by UPI, then enter the reference number below.</Muted>
       <View style={{ alignItems: "center", marginVertical: S.md }}>
         <Image source={{ uri: pay.qr }} style={{ width: 220, height: 220 }} accessibilityLabel={`UPI QR code to pay ${money(pay.amount_paise)} to ${pay.payee_name}`} />
-        <Text selectable style={{ fontWeight: "700", marginTop: S.sm }}>{pay.upi_id}</Text>
+        <Text selectable style={{ color: C.text, fontWeight: "700", marginTop: S.sm }}>{pay.upi_id}</Text>
         <Muted>{pay.payee_name} · note “{pay.note}”</Muted>
       </View>
       <Button title="Open UPI app (GPay, PhonePe…)" icon="open-outline" variant="secondary" onPress={openUpiApp} />

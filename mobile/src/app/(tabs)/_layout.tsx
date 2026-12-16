@@ -4,7 +4,8 @@ import type { ColorValue } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loading } from "@/components/ui";
-import { C } from "@/components/theme";
+import { C, F } from "@/components/theme";
+import { BrandTitle, stackOptions } from "@/components/nav";
 import { registerForPush } from "@/services/push";
 
 export default function TabsLayout() {
@@ -17,8 +18,15 @@ export default function TabsLayout() {
   const icon = (name: keyof typeof Ionicons.glyphMap) =>
     function TabIcon({ color, size }: { color: ColorValue; size: number }) { return <Ionicons name={name} color={color as string} size={size} />; };
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: C.brand, headerTitleStyle: { color: C.text }, sceneStyle: { backgroundColor: C.bg } }}>
-      <Tabs.Screen name="index" options={{ title: "CampCart", tabBarLabel: "Home", tabBarIcon: icon("home-outline") }} />
+    <Tabs screenOptions={{
+      headerStyle: stackOptions.headerStyle, headerTitleStyle: stackOptions.headerTitleStyle, headerShadowVisible: false,
+      sceneStyle: { backgroundColor: C.bg },
+      tabBarActiveTintColor: C.brand, tabBarInactiveTintColor: "#8E8BB0",
+      tabBarStyle: { backgroundColor: C.header, borderTopColor: C.border, borderTopWidth: 1, height: 64, paddingTop: 6 },
+      tabBarLabelStyle: { fontFamily: F.medium, fontSize: 11 },
+      tabBarBadgeStyle: { backgroundColor: C.brand, color: C.onBrand, fontFamily: F.semibold },
+    }}>
+      <Tabs.Screen name="index" options={{ title: "CampCart", headerTitle: BrandTitle, tabBarLabel: "Home", tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="browse" options={{ title: "Browse", tabBarIcon: icon("search-outline") }} />
       <Tabs.Screen name="cart" options={{ title: "Cart", tabBarIcon: icon("cart-outline"), tabBarBadge: me?.cart_count ? me.cart_count : undefined }} />
       <Tabs.Screen name="orders" options={{ title: "My orders", tabBarLabel: "Orders", tabBarIcon: icon("receipt-outline") }} />

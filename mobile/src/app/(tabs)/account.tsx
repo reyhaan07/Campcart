@@ -12,8 +12,8 @@ function Item({ icon, label, onPress, badge, danger }: { icon: keyof typeof Ioni
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: S.md, paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}>
       <Ionicons name={icon} size={22} color={danger ? C.danger : C.text} />
       <Text style={{ flex: 1, fontSize: 15, color: danger ? C.danger : C.text }}>{label}</Text>
-      {badge ? <View style={{ backgroundColor: C.danger, borderRadius: 10, minWidth: 20, paddingHorizontal: 6, alignItems: "center" }}><Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>{badge}</Text></View> : null}
-      {!danger && <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />}
+      {badge ? <View style={{ backgroundColor: C.brand, borderRadius: 10, minWidth: 20, paddingHorizontal: 6, alignItems: "center" }}><Text style={{ color: C.onBrand, fontSize: 12, fontWeight: "700" }}>{badge}</Text></View> : null}
+      {!danger && <Ionicons name="chevron-forward" size={18} color={C.faint} />}
     </Pressable>
   );
 }
@@ -31,14 +31,14 @@ export default function Account() {
           {me.avatar_url ? <Image source={{ uri: me.avatar_url }} style={{ width: 56, height: 56 }} /> : <Text style={{ fontSize: 22, fontWeight: "700", color: C.brand }}>{(me.full_name || me.email)[0]?.toUpperCase()}</Text>}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 17, fontWeight: "700" }}>{me.full_name || "Your profile"}</Text>
+          <Text style={{ color: C.text, fontSize: 17, fontWeight: "700" }}>{me.full_name || "Your profile"}</Text>
           <Muted>{me.email}</Muted>
           {me.phone && <Muted>{me.phone}</Muted>}
         </View>
       </Card>
 
       <Card>
-        <Text style={{ fontWeight: "700", marginBottom: 4 }}>Sell on CampCart</Text>
+        <Text style={{ color: C.text, fontWeight: "700", marginBottom: 4 }}>Sell on CampCart</Text>
         {!seller && <><Muted>Turn old books, notes and gear into cash. An admin verifies your college ID first.</Muted>
           <Item icon="storefront-outline" label="Apply to become a seller" onPress={go("/seller/apply")} /></>}
         {seller?.status === "pending" && <Notice tone="info">Your seller application for “{seller.store_name}” is being reviewed. We’ll notify you.</Notice>}
@@ -47,7 +47,7 @@ export default function Account() {
           <Item icon="refresh-outline" label="Update and re-apply" onPress={go("/seller/apply")} /></>}
         {seller?.status === "suspended" && <Notice tone="danger">Your seller account is suspended{seller.rejection_reason ? `: ${seller.rejection_reason}` : ""}. Contact support.</Notice>}
         {seller?.status === "approved" && <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: S.sm }}><Text>{seller.store_name}</Text><Badge status="approved" text="Verified seller" /></View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: S.sm }}><Text style={{ color: C.text, fontWeight: "600" }}>{seller.store_name}</Text><Badge status="approved" text="Verified seller" /></View>
           <Item icon="speedometer-outline" label="Seller dashboard" onPress={go("/seller")} />
         </>}
       </Card>

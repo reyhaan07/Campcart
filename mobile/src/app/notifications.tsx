@@ -3,7 +3,7 @@ import { router, Stack } from "expo-router";
 import { api } from "@/services/api";
 import { useApi } from "@/hooks/useApi";
 import { useAuth } from "@/contexts/AuthContext";
-import { Empty, Load, Muted } from "@/components/ui";
+import { Empty, Load, Muted, Backdrop } from "@/components/ui";
 import { C, R, S } from "@/components/theme";
 import { when } from "@/lib/format";
 import type { Notification, Paged } from "@/types";
@@ -33,7 +33,7 @@ export default function Notifications() {
   };
 
   return (
-    <>
+    <Backdrop>
       <Stack.Screen options={{ headerRight: () => (
         <Pressable onPress={async () => { await api.post("/notifications/read-all"); void refreshMe(); void state.reload(); }} hitSlop={10}>
           <Text style={{ color: C.brand, fontWeight: "600" }}>Mark all read</Text>
@@ -45,7 +45,7 @@ export default function Notifications() {
             ListEmptyComponent={<Empty icon="notifications-outline" title="No notifications" text="Order updates and messages will show up here." />}
             renderItem={({ item: n }) => (
               <Pressable onPress={() => open(n)} accessibilityRole="button"
-                style={{ backgroundColor: n.read_at ? "#fff" : C.brandSoft, borderRadius: R.md, padding: S.md, flexDirection: "row", gap: S.md }}>
+                style={{ backgroundColor: n.read_at ? C.card : C.brandSoft, borderWidth: 1, borderColor: n.read_at ? C.border : "rgba(255,194,26,0.35)", borderRadius: R.md, padding: S.md, flexDirection: "row", gap: S.md }}>
                 {!n.read_at && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.brand, marginTop: 6 }} />}
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: n.read_at ? "500" : "700", color: C.text }}>{n.title}</Text>
@@ -56,6 +56,6 @@ export default function Notifications() {
             )} />
         )}
       </Load>
-    </>
+    </Backdrop>
   );
 }

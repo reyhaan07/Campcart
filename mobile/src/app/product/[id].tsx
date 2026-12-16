@@ -56,12 +56,12 @@ export default function ProductScreen() {
               <FlatList horizontal pagingEnabled data={p.images.length ? p.images : [{ url: null, path: "none" }]} keyExtractor={(i) => i.path}
                 showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setImgIdx(Math.round(e.nativeEvent.contentOffset.x / width))}
                 renderItem={({ item }) => (
-                  <View style={{ width, aspectRatio: 1, backgroundColor: "#F1F5F9" }}>
+                  <View style={{ width, aspectRatio: 1, backgroundColor: C.surface }}>
                     {item.url && <Image source={{ uri: item.url }} style={{ flex: 1 }} contentFit="cover" accessibilityLabel={p.name} />}
                   </View>)} />
               {p.images.length > 1 && (
                 <View style={{ flexDirection: "row", justifyContent: "center", gap: 6, marginTop: S.sm }}>
-                  {p.images.map((_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === imgIdx ? C.brand : "#CBD5E1" }} />)}
+                  {p.images.map((_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === imgIdx ? C.brand : C.faint }} />)}
                 </View>
               )}
               <View style={{ padding: S.lg }}>
@@ -84,11 +84,11 @@ export default function ProductScreen() {
                   <Card style={{ flexDirection: "row", alignItems: "center", gap: S.md }}>
                     <Ionicons name="storefront-outline" size={26} color={C.brand} />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontWeight: "700" }}>{p.seller.store_name}</Text>
+                      <Text style={{ color: C.text, fontWeight: "700" }}>{p.seller.store_name}</Text>
                       <Muted>Pickup: {p.seller.pickup_location}</Muted>
                       <Muted>{p.seller.completed_orders} completed orders</Muted>
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+                    <Ionicons name="chevron-forward" size={18} color={C.faint} />
                   </Card>
                 </Pressable>
 

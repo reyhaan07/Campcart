@@ -75,7 +75,7 @@ export default function SellerOrder() {
             )}
             {can("completed") && !cancelMode && (
               <Card style={{ marginTop: S.md }}>
-                <Text style={{ fontWeight: "700", marginBottom: 4 }}>{o.payment_method === "admin_upi" ? "Hand over" : "Hand over & collect payment"}</Text>
+                <Text style={{ color: C.text, fontWeight: "700", marginBottom: 4 }}>{o.payment_method === "admin_upi" ? "Hand over" : "Hand over & collect payment"}</Text>
                 {o.payment_method === "admin_upi"
                   ? (o.payment_status === "paid" ? <Notice tone="good">Paid to CampCart. Just hand the items to {o.contact_name}.</Notice>
                     : <Notice tone="danger">Not paid yet. Wait for CampCart to confirm the buyer’s UPI payment.</Notice>)

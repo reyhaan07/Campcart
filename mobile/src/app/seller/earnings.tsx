@@ -41,7 +41,7 @@ export default function EarningsScreen() {
                 <><Muted>You owe CampCart</Muted><Text style={{ fontSize: 30, fontWeight: "800", color: C.danger }}>{money(b.owed_by_seller_paise)}</Text>
                   <Muted>Commission on cash orders you collected. Pay CampCart; an admin records it.</Muted></>
               ) : (
-                <><Muted>Balance with CampCart</Muted><Text style={{ fontSize: 30, fontWeight: "800" }}>Settled</Text></>
+                <><Muted>Balance with CampCart</Muted><Text style={{ color: C.text, fontSize: 30, fontWeight: "800" }}>Settled</Text></>
               )}
               {b.balance_paise < 0 && e.upi.enabled && (
                 <View style={{ marginTop: S.md }}>
@@ -65,8 +65,8 @@ export default function EarningsScreen() {
             {e.settlements.length ? e.settlements.map((t) => (
               <Card key={t.id}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                  <Text style={{ fontWeight: "700" }}>{t.direction === "to_seller" ? "CampCart paid you" : "You paid CampCart"}</Text>
-                  <Text style={{ fontWeight: "700" }}>{money(t.amount_paise)}</Text>
+                  <Text style={{ color: C.text, fontWeight: "700" }}>{t.direction === "to_seller" ? "CampCart paid you" : "You paid CampCart"}</Text>
+                  <Text style={{ color: C.text, fontWeight: "700" }}>{money(t.amount_paise)}</Text>
                 </View>
                 <Muted>{when(t.created_at)} · {t.method.toUpperCase()}{t.reference ? ` · Ref ${t.reference}` : ""}</Muted>
                 {t.note && <Muted>{t.note}</Muted>}
@@ -76,7 +76,7 @@ export default function EarningsScreen() {
             <H2>Completed orders</H2>
             {e.transactions.items.length ? e.transactions.items.map((t) => (
               <Card key={t.id}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between" }}><Text style={{ fontWeight: "600" }}>{t.order_number}</Text><Text style={{ fontWeight: "700", color: C.good }}>{money(t.seller_earning_paise)}</Text></View>
+                <View style={{ flexDirection: "row", justifyContent: "space-between" }}><Text style={{ color: C.text, fontWeight: "600" }}>{t.order_number}</Text><Text style={{ fontWeight: "700", color: C.good }}>{money(t.seller_earning_paise)}</Text></View>
                 <Muted>{money(t.subtotal_paise)} − {t.commission_rate_bps / 100}% fee ({money(t.commission_paise)}) · {t.payment_method === "admin_upi" ? "UPI to CampCart" : "Cash"} · {when(t.completed_at, false)}</Muted>
               </Card>
             )) : <Muted>No completed orders yet.</Muted>}

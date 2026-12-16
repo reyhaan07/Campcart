@@ -33,7 +33,7 @@ export default function CartScreen() {
           <View style={{ gap: S.sm }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ fontSize: 16, color: C.muted }}>Total</Text>
-              <Text style={{ fontSize: 18, fontWeight: "800" }}>{money(cart.total_paise)}</Text>
+              <Text style={{ color: C.text, fontSize: 18, fontWeight: "800" }}>{money(cart.total_paise)}</Text>
             </View>
             <Button title="Checkout" disabled={!cart.can_checkout || act.busy} onPress={() => router.push("/checkout")} />
           </View>
@@ -43,7 +43,7 @@ export default function CartScreen() {
           {cart.items.map((i) => (
             <Card key={i.product_id} style={{ flexDirection: "row", gap: S.md }}>
               <Pressable onPress={() => router.push({ pathname: "/product/[id]", params: { id: i.product_id } })}>
-                <View style={{ width: 76, height: 76, borderRadius: R.md, overflow: "hidden", backgroundColor: "#F1F5F9" }}>
+                <View style={{ width: 76, height: 76, borderRadius: R.md, overflow: "hidden", backgroundColor: C.surface }}>
                   {i.image_url && <Image source={{ uri: i.image_url }} style={{ flex: 1 }} contentFit="cover" />}
                 </View>
               </Pressable>

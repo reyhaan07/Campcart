@@ -25,12 +25,12 @@ export default function SellerComplaints() {
             const open = c.status === "open" || c.status === "investigating";
             return (
               <Card key={c.id}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between" }}><Text style={{ fontWeight: "700" }}>{c.complaint_number}</Text><Badge status={c.status} /></View>
+                <View style={{ flexDirection: "row", justifyContent: "space-between" }}><Text style={{ color: C.text, fontWeight: "700" }}>{c.complaint_number}</Text><Badge status={c.status} /></View>
                 <Muted>{label(c.type)}{c.order_number ? ` · ${c.order_number}` : ""} · {when(c.created_at, false)}</Muted>
-                <Text style={{ fontWeight: "600", marginTop: S.sm }}>{c.subject}</Text>
+                <Text style={{ color: C.text, fontWeight: "600", marginTop: S.sm }}>{c.subject}</Text>
                 <Body>{c.description}</Body>
                 {c.messages.map((m, i) => (
-                  <View key={i} style={{ backgroundColor: m.mine ? C.brandSoft : "#F1F5F9", borderRadius: 10, padding: S.sm, marginTop: S.sm }}>
+                  <View key={i} style={{ backgroundColor: m.mine ? C.brandSoft : C.surface, borderRadius: 10, padding: S.sm, marginTop: S.sm }}>
                     <Body>{m.note}</Body><Muted>{when(m.created_at)}</Muted>
                   </View>
                 ))}

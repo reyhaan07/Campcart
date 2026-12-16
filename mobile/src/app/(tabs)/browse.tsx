@@ -4,7 +4,7 @@ import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api, errorMessage } from "@/services/api";
 import { ProductCard } from "@/components/ProductCard";
-import { Button, Chip, Empty, ErrorView, H2, Input, Muted } from "@/components/ui";
+import { Button, Chip, Empty, ErrorView, H2, Input, Muted, Backdrop } from "@/components/ui";
 import { C, R, S } from "@/components/theme";
 import { toPaise } from "@/lib/format";
 import type { Category, Paged, ProductCard as P } from "@/types";
@@ -83,18 +83,18 @@ export default function Browse() {
   const activeFilters = [onOffer, inStock, !!minP, !!maxP, sort !== "newest"].filter(Boolean).length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <Backdrop>
       <View style={{ padding: S.lg, paddingBottom: S.sm, gap: S.sm }}>
         <View style={{ flexDirection: "row", gap: S.sm }}>
-          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: "#fff", borderRadius: R.md, borderWidth: 1, borderColor: C.border, paddingHorizontal: S.md }}>
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: C.card, borderRadius: R.md, borderWidth: 1, borderColor: C.border, paddingHorizontal: S.md }}>
             <Ionicons name="search" size={18} color={C.muted} />
-            <TextInput value={q} onChangeText={setQ} placeholder="Search products" placeholderTextColor="#94A3B8" returnKeyType="search"
+            <TextInput value={q} onChangeText={setQ} placeholder="Search products" placeholderTextColor={C.faint} returnKeyType="search"
               accessibilityLabel="Search products" style={{ flex: 1, paddingVertical: 11, paddingHorizontal: S.sm, fontSize: 15, color: C.text }} />
             {q ? <Pressable onPress={() => setQ("")} accessibilityLabel="Clear search"><Ionicons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
           </View>
           <Pressable onPress={() => setFiltersOpen(true)} accessibilityLabel="Filters and sort"
-            style={{ backgroundColor: activeFilters ? C.brand : "#fff", borderRadius: R.md, borderWidth: 1, borderColor: activeFilters ? C.brand : C.border, paddingHorizontal: S.md, justifyContent: "center" }}>
-            <Ionicons name="options-outline" size={20} color={activeFilters ? "#fff" : C.text} />
+            style={{ backgroundColor: activeFilters ? C.brand : C.card, borderRadius: R.md, borderWidth: 1, borderColor: activeFilters ? C.brand : C.border, paddingHorizontal: S.md, justifyContent: "center" }}>
+            <Ionicons name="options-outline" size={20} color={activeFilters ? C.onBrand : C.text} />
           </Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.sm }}>
@@ -136,6 +136,6 @@ export default function Browse() {
           <Text style={{ height: 40 }} />
         </ScrollView>
       </Modal>
-    </View>
+    </Backdrop>
   );
 }
