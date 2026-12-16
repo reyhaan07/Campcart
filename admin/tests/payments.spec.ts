@@ -41,9 +41,13 @@ test("record a settlement with a seller", async ({ page }) => {
   await page.goto("/finance?tab=balances");
   const row = page.getByRole("row", { name: /\[E2E\] Live Store/ });
   await expect(row.getByText("Settled")).toBeVisible();
+  await expect(row.getByText("live-seller@okicici")).toBeVisible();
   await row.getByRole("button", { name: "Record settlement" }).click();
   const dialog = page.getByRole("dialog", { name: /Record settlement/ });
   await dialog.getByLabel("Amount (₹)").fill("25");
+  // Paying the seller by UPI shows a QR for their payout UPI ID and the exact amount.
+  await expect(dialog.getByRole("img", { name: "UPI QR to pay ₹25.00 to live-seller@okicici" })).toBeVisible();
+  await dialog.screenshot({ path: "/tmp/payout-dialog.png" });
   await dialog.getByRole("button", { name: "Record" }).click();
   await expect(dialog.getByText("Enter the UPI / bank reference number.")).toBeVisible();
   await dialog.getByLabel(/Reference/).fill("UPI998877");

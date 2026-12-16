@@ -10,7 +10,7 @@ import { BalanceText, SettlementDialog, type Balance } from "../components/Settl
 
 interface SellerDetail {
   id: string; store_name: string; description: string | null; college_id_number: string; department: string | null;
-  pickup_location: string; status: string; rejection_reason: string | null; reviewed_at: string | null; created_at: string;
+  pickup_location: string; payout_upi_id: string | null; status: string; rejection_reason: string | null; reviewed_at: string | null; created_at: string;
   full_name: string; email: string; phone: string | null; account_status: string; reviewed_by_name: string | null;
   documents: { id: string; doc_type: string; storage_path: string; created_at: string }[];
   products: { id: string; name: string; status: string; price_paise: number; stock: number }[];
@@ -58,6 +58,7 @@ export default function SellerDetailPage() {
                 <Field label="College ID number"><span className="font-mono">{s.college_id_number}</span></Field>
                 <Field label="Department">{s.department}</Field>
                 <Field label="Pickup location">{s.pickup_location}</Field>
+                <Field label="Payout UPI ID">{s.payout_upi_id ? <span className="font-mono">{s.payout_upi_id}</span> : <span className="text-slate-400">Not added</span>}</Field>
                 <Field label="Description">{s.description}</Field>
                 <Field label="Email">{s.email}</Field>
                 <Field label="Phone">{s.phone}</Field>
@@ -141,7 +142,7 @@ export default function SellerDetailPage() {
             </Card>
           </div>
 
-          <SettlementDialog seller={settling ? { seller_id: s.id, store_name: s.store_name, balance: s.balance } : null}
+          <SettlementDialog seller={settling ? { seller_id: s.id, store_name: s.store_name, balance: s.balance, payout_upi_id: s.payout_upi_id } : null}
             onClose={() => setSettling(false)} onDone={() => { setSettling(false); void state.reload(); }} />
           <ReasonDialog open={dialog === "reject"} title="Reject this application?" confirmLabel="Reject"
             description="The applicant sees your reason and can apply again."

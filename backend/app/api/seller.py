@@ -11,7 +11,7 @@ from app.core.security import CurrentUser, get_current_user, require_seller
 from app.schemas.requests import (CancelRequest, CompleteOrder, ComplaintMessage, OrderNote,
                                   ProductIn, ProductPatch, SellerApplication, SellerProfileUpdate)
 from app.services import orders as order_svc
-from app.services.payments import list_settlements, seller_balance, upi_settings
+from app.services.payments import UPI_ID_RE, list_settlements, seller_balance, upi_settings
 from app.services.common import Page, fetch_images, notify, notify_admins, page_params, validate_upload_path
 from app.api.orders import ORDER_COLUMNS, order_detail
 
@@ -33,16 +33,19 @@ def apply(body: SellerApplication, user: CurrentUser = Depends(get_current_user)
         raise conflict("store_name_taken", "That store name is already taken")
     for d in body.documents:
         validate_upload_path(conn, "seller-documents", d.storage_path, user.id)
+    upi = clean_payout_upi(body.payout_upi_id)
 
-    params = dict(u=user.id, n=body.store_name, d=body.description, c=body.college_id_number, dep=body.department, loc=body.pickup_location)
+    params = dict(u=user.id, n=body.store_name, d=body.description, c=body.college_id_number, dep=body.department,
+                  loc=body.pickup_location, upi=upi)
     if current:  # re-applying after rejection
         execute(conn, """update seller_profiles set store_name = :n, description = :d, college_id_number = :c, department = :dep,
-                         pickup_location = :loc, status = 'pending', rejection_reason = null, reviewed_by = null,
+                         pickup_location = :loc, payout_upi_id = :upi, status = 'pending', rejection_reason = null, reviewed_by = null,
                          reviewed_at = null, accepted_terms_at = now() where user_id = cast(:u as uuid)""", **params)
         execute(conn, "delete from seller_verification_documents where seller_id = cast(:u as uuid)", u=user.id)
     else:
-        execute(conn, """insert into seller_profiles (user_id, store_name, description, college_id_number, department, pickup_location, accepted_terms_at)
-                         values (cast(:u as uuid), :n, :d, :c, :dep, :loc, now())""", **params)
+        execute(conn, """insert into seller_profiles (user_id, store_name, description, college_id_number, department, pickup_location,
+                                                      payout_upi_id, accepted_terms_at)
+                         values (cast(:u as uuid), :n, :d, :c, :dep, :loc, :upi, now())""", **params)
     for d in body.documents:
         execute(conn, "insert into seller_verification_documents (seller_id, doc_type, storage_path) values (cast(:u as uuid), :t, :p)",
                 u=user.id, t=d.doc_type, p=d.storage_path)
@@ -52,7 +55,7 @@ def apply(body: SellerApplication, user: CurrentUser = Depends(get_current_user)
 
 @router.get("/application")
 def application(user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_db)):
-    s = row(conn, """select store_name, description, college_id_number, department, pickup_location, status::text,
+    s = row(conn, """select store_name, description, college_id_number, department, pickup_location, payout_upi_id, status::text,
                      rejection_reason, reviewed_at, created_at from seller_profiles where user_id = cast(:u as uuid)""", u=user.id)
     if not s:
         return {"status": "none"}
@@ -66,7 +69,20 @@ def update_profile(body: SellerProfileUpdate, user: CurrentUser = Depends(requir
         execute(conn, "update seller_profiles set description = :d where user_id = cast(:u as uuid)", d=body.description, u=user.id)
     if body.pickup_location is not None:
         execute(conn, "update seller_profiles set pickup_location = :l where user_id = cast(:u as uuid)", l=body.pickup_location, u=user.id)
+    if body.payout_upi_id is not None:
+        execute(conn, "update seller_profiles set payout_upi_id = :p where user_id = cast(:u as uuid)",
+                p=clean_payout_upi(body.payout_upi_id), u=user.id)
     return application(user, conn)
+
+
+def clean_payout_upi(value: str | None) -> str | None:
+    """Blank means none; anything else must look like a UPI ID (name@bank)."""
+    v = (value or "").strip()
+    if not v:
+        return None
+    if not UPI_ID_RE.match(v):
+        raise bad_request("invalid_upi_id", "Enter a UPI ID like name@okaxis")
+    return v
 
 # ---------------------------------------------------------------- dashboard & earnings
 

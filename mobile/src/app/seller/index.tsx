@@ -6,6 +6,7 @@ import { useApi } from "@/hooks/useApi";
 import { Badge, Button, Card, H2, Load, Muted, Notice, Screen } from "@/components/ui";
 import { C, F, R, S } from "@/components/theme";
 import { label, money, when } from "@/lib/format";
+import { PayoutUpiCard } from "@/components/PayoutUpiCard";
 
 interface Dash {
   products: { total: number; active: number; pending_approval: number; rejected: number; drafts: number; out_of_stock: number };
@@ -60,6 +61,8 @@ export default function SellerDashboard() {
             <Tile label="Pending (open orders)" value={money(d.earnings.pending_earnings_paise)} />
             <BalanceTile paise={d.earnings.balance?.balance_paise ?? 0} onPress={go("/seller/earnings")} />
           </View>
+
+          <PayoutUpiCard />
 
           <H2 right={<Pressable onPress={go("/seller/orders")} hitSlop={8}><Text style={{ color: C.brand, fontFamily: F.semibold }}>Manage</Text></Pressable>}>Orders</H2>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: S.md }}>
