@@ -9,7 +9,7 @@ import { useAction } from "@/hooks/useApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { pickImages, uploadToBucket } from "@/lib/upload";
 import { fromPaise, toPaise, when, label } from "@/lib/format";
-import { Badge, Button, Card, Chip, ErrorView, H2, InlineError, Input, Loading, Muted, Notice, Screen } from "@/components/ui";
+import { Badge, Button, Card, Celebrate, Chip, ErrorView, H2, InlineError, Input, Loading, Muted, Notice, Screen } from "@/components/ui";
 import { C, R, S } from "@/components/theme";
 import type { Category, SellerProduct } from "@/types";
 
@@ -112,7 +112,7 @@ export default function ProductForm() {
         </View>
       )}
       {status === "rejected" && <Notice tone="danger">Rejected: {product?.rejection_reason}{product?.required_corrections ? `\nWhat to fix: ${product.required_corrections}` : ""}</Notice>}
-      {(status === "submitted" || status === "under_review") && <Notice tone="info">An admin is reviewing this product. You can edit it after the decision.</Notice>}
+      {(status === "submitted" || status === "under_review") && <Celebrate anim="upload-done" title="Sent for approval">An admin is reviewing this product. You can edit it after the decision.</Celebrate>}
       {status === "suspended" && <Notice tone="danger">An admin suspended this listing: {product?.rejection_reason}. Contact support if you think this is wrong.</Notice>}
       {status === "approved" && <Notice tone="good">Live. Price and stock changes apply immediately; changing photos, name, description or category sends it for re-approval.</Notice>}
 

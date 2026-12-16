@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/services/api";
 import { useAction, useApi } from "@/hooks/useApi";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button, Card, Empty, InlineError, Load, Muted, Notice, Price, Row, Screen, Stepper } from "@/components/ui";
+import { Backdrop, Button, Card, Empty, InlineError, Load, Muted, Notice, Price, Row, Screen, Stepper } from "@/components/ui";
 import { C, R, S } from "@/components/theme";
 import { money } from "@/lib/format";
 import type { Cart } from "@/types";
@@ -26,8 +26,10 @@ export default function CartScreen() {
   return (
     <Load state={state}>
       {(cart) => !cart.items.length ? (
-        <Empty icon="cart-outline" title="Your cart is empty" text="Find something you need on campus."
-          action={<Button title="Start browsing" onPress={() => router.push("/browse")} />} />
+        <Backdrop>
+          <Empty icon="cart-outline" title="Your cart is empty" text="Find something you need on campus."
+            action={<Button title="Start browsing" onPress={() => router.push("/browse")} />} />
+        </Backdrop>
       ) : (
         <Screen refreshing={state.refreshing} onRefresh={state.refresh} footer={
           <View style={{ gap: S.sm }}>

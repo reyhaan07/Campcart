@@ -6,6 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { C, F, R, S, STATUS_TONE } from "./theme";
 import { SpaceScene } from "./SpaceScene";
+import { AnimatedIcon, type AnimName } from "./AnimatedIcon";
 import { label, money } from "@/lib/format";
 
 // ---------------------------------------------------------------- layout
@@ -135,14 +136,14 @@ export function Price({ price, discount, size = 15 }: { price: number; discount?
 }
 
 export function Loading() {
-  return <View style={st.center}><ActivityIndicator color={C.brand} size="large" /></View>;
+  return <View style={st.center} accessibilityRole="progressbar" accessibilityLabel="Loading"><AnimatedIcon name="loading" size={56} /></View>;
 }
 
 export function ErrorView({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={st.center}>
       <View style={[st.card, st.glassPanel]}>
-        <Ionicons name="cloud-offline-outline" size={40} color={C.violet} />
+        <AnimatedIcon name="no-internet" size={64} />
         <Body style={{ textAlign: "center", marginVertical: S.md }}>{message}</Body>
         {onRetry && <Button title="Try again" onPress={onRetry} />}
       </View>
@@ -157,17 +158,43 @@ export function InlineError({ message }: { message: string | null }) {
 
 export function Notice({ tone = "warn", children }: { tone?: "warn" | "info" | "good" | "danger"; children: ReactNode }) {
   const t = { warn: [C.warn, C.warnSoft], info: [C.info, C.infoSoft], good: [C.good, C.goodSoft], danger: [C.danger, C.dangerSoft] }[tone];
-  return <View style={[st.notice, { backgroundColor: t[1], borderColor: `${t[0]}55` }]}><Text style={{ color: t[0], lineHeight: 20, fontFamily: F.regular }}>{children}</Text></View>;
+  return (
+    <View style={[st.notice, { backgroundColor: t[1], borderColor: `${t[0]}55` }, tone === "good" && st.noticeRow]}>
+      {tone === "good" && <AnimatedIcon name="success" size={22} color={t[0]} />}
+      <Text style={{ color: t[0], lineHeight: 20, fontFamily: F.regular, flex: tone === "good" ? 1 : undefined }}>{children}</Text>
+    </View>
+  );
 }
 
-export function Empty({ icon = "file-tray-outline", title, text, action }:
-  { icon?: keyof typeof Ionicons.glyphMap; title: string; text?: string; action?: ReactNode }) {
+// Which animation each empty-state icon gets.
+const EMPTY_ANIM: Partial<Record<keyof typeof Ionicons.glyphMap, AnimName>> = {
+  "cart-outline": "cart-empty", "receipt-outline": "no-orders", "search-outline": "not-found",
+  "notifications-outline": "no-notifications", "heart-outline": "wishlist-empty", "storefront-outline": "no-products",
+  "cube-outline": "no-products", "happy-outline": "no-complaints", "chatbubbles-outline": "support-empty",
+};
+
+export function Empty({ icon = "storefront-outline", anim, title, text, action }:
+  { icon?: keyof typeof Ionicons.glyphMap; anim?: AnimName; title: string; text?: string; action?: ReactNode }) {
+  const a = anim ?? EMPTY_ANIM[icon];
   return (
     <View style={[st.center, { paddingVertical: 48 }]}>
-      <Ionicons name={icon} size={44} color={C.faint} />
+      {a ? <AnimatedIcon name={a} size={72} /> : <Ionicons name={icon} size={44} color={C.faint} />}
       <Text style={[st.h2, { marginTop: S.md, textAlign: "center" }]}>{title}</Text>
       {text && <Muted style={{ textAlign: "center", marginTop: 4 }}>{text}</Muted>}
       {action && <View style={{ marginTop: S.lg }}>{action}</View>}
+    </View>
+  );
+}
+
+/** A big animated moment: order placed, payment sent, product submitted, order completed. */
+export function Celebrate({ anim = "celebrate", title, children }: { anim?: AnimName; title: string; children?: ReactNode }) {
+  return (
+    <View style={[st.card, st.celebrate]} accessibilityRole="summary">
+      <AnimatedIcon name={anim} size={64} />
+      <View style={{ flex: 1 }}>
+        <Text style={[st.h2, { marginTop: 0 }]}>{title}</Text>
+        {children ? <Muted style={{ marginTop: 2 }}>{children}</Muted> : null}
+      </View>
     </View>
   );
 }
@@ -204,6 +231,8 @@ export const st = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: S.xl, minHeight: 240 },
   inlineError: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: C.dangerSoft, padding: S.md, borderRadius: R.md, marginBottom: S.md },
   notice: { padding: S.md, borderRadius: R.md, marginBottom: S.md, borderWidth: 1 },
+  noticeRow: { flexDirection: "row", alignItems: "center", gap: S.sm },
+  celebrate: { flexDirection: "row", alignItems: "center", gap: S.md, marginBottom: S.md, backgroundColor: C.cardStrong, borderColor: "rgba(255,194,26,0.35)" },
   kv: { flexDirection: "row", justifyContent: "space-between", gap: S.md, paddingVertical: 6 },
   stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: C.border, borderRadius: R.sm, backgroundColor: C.surface },
   stepBtn: { padding: 8 },

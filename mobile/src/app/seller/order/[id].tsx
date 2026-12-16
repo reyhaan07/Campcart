@@ -4,7 +4,7 @@ import { Linking, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { api } from "@/services/api";
 import { useAction, useApi } from "@/hooks/useApi";
-import { Button, Card, Checkbox, H1, H2, InlineError, Input, Load, Muted, Notice, Row, Screen } from "@/components/ui";
+import { Button, Card, Celebrate, Checkbox, H1, H2, InlineError, Input, Load, Muted, Notice, Row, Screen } from "@/components/ui";
 import { OrderTimeline } from "@/components/OrderTimeline";
 import { C, S } from "@/components/theme";
 import { money, when } from "@/lib/format";
@@ -48,6 +48,8 @@ export default function SellerOrder() {
             </Card>
 
             <InlineError message={act.error} />
+
+            {o.status === "completed" && <Celebrate title="Order completed">You earned {money(o.seller_earning_paise)} on this order.</Celebrate>}
 
             {o.payment_method === "admin_upi" && o.status === "pending" && (
               <Notice tone="info">The buyer chose to pay CampCart by UPI. They’ll pay after you accept; CampCart confirms it and later pays you your share.</Notice>
