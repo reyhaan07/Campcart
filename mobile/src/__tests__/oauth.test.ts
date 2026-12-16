@@ -44,3 +44,13 @@ describe("completeAuthFromUrl", () => {
     await expect(completeAuthFromUrl("campcart://auth/callback")).rejects.toThrow("incomplete or expired");
   });
 });
+
+describe("completeAuthFromUrl: duplicate redirects", () => {
+  it("exchanges a code only once even if the redirect arrives twice", async () => {
+    mockExchange.mockClear();
+    const url = "campcart://auth/callback?code=dupe-code-1";
+    await Promise.all([completeAuthFromUrl(url), completeAuthFromUrl(url)]);
+    await completeAuthFromUrl(url);
+    expect(mockExchange).toHaveBeenCalledTimes(1);
+  });
+});
