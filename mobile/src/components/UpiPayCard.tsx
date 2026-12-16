@@ -6,7 +6,7 @@ import { useAction } from "@/hooks/useApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { pickImages, uploadToBucket } from "@/lib/upload";
 import { money } from "@/lib/format";
-import { Button, Card, InlineError, Input, Muted, Notice } from "@/components/ui";
+import { Button, Card, Celebrate, InlineError, Input, Muted, Notice } from "@/components/ui";
 import { C, S } from "@/components/theme";
 import type { OrderDetail } from "@/types";
 
@@ -21,7 +21,7 @@ export function UpiPayCard({ order, onSubmitted }: { order: OrderDetail; onSubmi
   const [proof, setProof] = useState<{ uri: string; mimeType: string; size?: number } | null>(null);
 
   if (claim?.status === "pending") {
-    return <Notice tone="info">You reported paying {money(pay.amount_paise)} (UTR {claim.utr}). CampCart is checking it; you’ll get a notification.</Notice>;
+    return <Celebrate anim="payment-done" title="Payment sent">You reported paying {money(pay.amount_paise)} (UTR {claim.utr}). CampCart is checking it; you’ll get a notification.</Celebrate>;
   }
 
   const openUpiApp = async () => {

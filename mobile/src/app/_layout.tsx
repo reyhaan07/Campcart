@@ -7,6 +7,7 @@ import { configError } from "@/lib/supabase";
 import { useFonts, Poppins_400Regular, Poppins_400Regular_Italic, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from "@expo-google-fonts/poppins";
 import { C } from "@/components/theme";
 import { stackOptions } from "@/components/nav";
+import "@/lib/lottie-setup";
 
 export default function RootLayout() {
   // The theme's text styles use Poppins; wait for it (bundled, loads in a moment) so nothing flashes in a fallback font.

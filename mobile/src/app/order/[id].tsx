@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/services/api";
 import { useAction, useApi } from "@/hooks/useApi";
-import { Badge, Button, Card, H1, H2, InlineError, Input, Load, Muted, Notice, Row, Screen } from "@/components/ui";
+import { Badge, Button, Card, Celebrate, H1, H2, InlineError, Input, Load, Muted, Notice, Row, Screen } from "@/components/ui";
 import { OrderTimeline } from "@/components/OrderTimeline";
 import { C, R, S } from "@/components/theme";
 import { money, when } from "@/lib/format";
@@ -39,7 +39,7 @@ export default function OrderScreen() {
       {(o) => (
         <Screen refreshing={state.refreshing} onRefresh={state.refresh}>
           {placed && o.status === "pending" && (
-            <Notice tone="good">Order placed! {Number(placed) > 1 ? `Your cart was split into ${placed} orders, one per seller. ` : ""}The seller will confirm it soon.</Notice>
+            <Celebrate title="Order placed!">{Number(placed) > 1 ? `Your cart was split into ${placed} orders, one per seller. ` : ""}The seller will confirm it soon.</Celebrate>
           )}
           <H1>{o.order_number}</H1>
           <Muted>Placed {when(o.created_at)} · {o.store_name}</Muted>
@@ -51,7 +51,7 @@ export default function OrderScreen() {
           )}
           {o.upi_payment && <UpiPayCard order={o} onSubmitted={(r) => state.setData(r)} />}
           {o.payment_method === "admin_upi" && o.payment_status === "paid" && o.status !== "completed" && (
-            <Notice tone="good">Payment confirmed by CampCart. Just collect your items.</Notice>
+            <Celebrate anim="payment-done" title="Payment confirmed">CampCart received your UPI payment. Just collect your items.</Celebrate>
           )}
           {o.refunds?.filter((r) => r.status === "pending").map((r, i) => <Notice key={i} tone="info">CampCart will send {money(r.amount_paise)} back to you by UPI.</Notice>)}
           {o.refunds?.filter((r) => r.status === "processed").map((r, i) => <Notice key={i} tone="good">Refunded {money(r.amount_paise)}{r.reference ? ` · UPI ref ${r.reference}` : ""}.</Notice>)}
@@ -92,6 +92,7 @@ export default function OrderScreen() {
 
           {o.status === "completed" && (
             <>
+              <Celebrate title="Order completed">Thanks for buying on CampCart. Rate your items below.</Celebrate>
               <H2>Rate your items</H2>
               {o.items.map((i) => o.reviewed_product_ids?.includes(i.product_id)
                 ? <Muted key={i.product_id}>✓ You reviewed {i.product_name}</Muted>

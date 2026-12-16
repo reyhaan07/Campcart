@@ -1,8 +1,9 @@
-import { memo, useEffect, useState } from "react";
-import { AccessibilityInfo, StyleSheet, View } from "react-native";
+import { memo, useEffect } from "react";
+import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { useIsFocused } from "expo-router";
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
+import { useReduceMotion } from "@/lib/motion";
 
 /**
  * App-wide backdrop: a real 3D Earth rendered in Blender (NASA Blue Marble surface, city lights on the
@@ -36,17 +37,6 @@ function EarthVideo() {
     <VideoView player={player} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} contentFit="cover" nativeControls={false}
       allowsPictureInPicture={false} surfaceType="textureView" pointerEvents="none" />
   );
-}
-
-function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (alive) setReduce(v); }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
-    return () => { alive = false; sub.remove(); };
-  }, []);
-  return reduce;
 }
 
 /** `dim` darkens the scene behind busy screens so text stays easy to read (0 = none). */

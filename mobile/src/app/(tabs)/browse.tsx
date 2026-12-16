@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { FlatList, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api, errorMessage } from "@/services/api";
 import { ProductCard } from "@/components/ProductCard";
+import { AnimatedIcon } from "@/components/AnimatedIcon";
 import { Button, Chip, Empty, ErrorView, H2, Input, Muted, Backdrop } from "@/components/ui";
 import { C, R, S } from "@/components/theme";
 import { toPaise } from "@/lib/format";
@@ -108,8 +109,8 @@ export default function Browse() {
           columnWrapperStyle={{ gap: S.md }} contentContainerStyle={{ paddingHorizontal: S.lg, gap: S.md, paddingBottom: 40 }}
           renderItem={({ item }) => <ProductCard p={item} width={cardW} />}
           onEndReachedThreshold={0.4} onEndReached={loadMore}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={C.brand} style={{ margin: S.lg }} /> : undefined}
-          ListEmptyComponent={loading ? <ActivityIndicator color={C.brand} style={{ marginTop: 40 }} /> : <Empty icon="search-outline" title="Nothing found" text="Try another word or remove some filters." />}
+          ListFooterComponent={loadingMore ? <AnimatedIcon name="loading" size={32} style={{ margin: S.lg, alignSelf: "center" }} label="Loading more" /> : undefined}
+          ListEmptyComponent={loading ? <AnimatedIcon name="loading" size={48} style={{ marginTop: 40, alignSelf: "center" }} label="Loading" /> : <Empty icon="search-outline" title="Nothing found" text="Try another word or remove some filters." />}
           refreshing={false} onRefresh={() => setRetry((n) => n + 1)} />
       )}
 
