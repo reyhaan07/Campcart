@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { api } from "@/services/api";
 import { useAction } from "@/hooks/useApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { Body, Button, Checkbox, H1, InlineError, Input, Loading, Muted, Screen } from "@/components/ui";
+import { supabase } from "@/lib/supabase";
 import type { Me } from "@/types";
 
 /** Accounts created with Google have no phone number or terms acceptance yet; collect them once. */
@@ -13,6 +14,17 @@ export default function CompleteProfile() {
   const [name, setName] = useState(me?.full_name ?? "");
   const [phone, setPhone] = useState(me?.phone ?? "");
   const [terms, setTerms] = useState(!!me?.accepted_terms_at);
+  // Accounts first created by email and later linked to Google have no saved name; offer the Google name.
+  useEffect(() => {
+    if (me?.full_name) return;
+    let live = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      const meta = data.user?.user_metadata as { full_name?: string; name?: string } | undefined;
+      const suggested = (meta?.full_name ?? meta?.name ?? "").trim();
+      if (live && suggested) setName((cur) => cur || suggested.slice(0, 120));
+    });
+    return () => { live = false; };
+  }, [me?.full_name]);
   if (!me) return <Loading />;
 
   const save = async () => {

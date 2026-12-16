@@ -24,7 +24,7 @@ export default function Sellers() {
           <>
             <Table rows={list.data.items} rowKey={(r) => r.id} onRowClick={(r) => nav(`/sellers/${r.id}`)} empty="No sellers match these filters."
               columns={[
-                { header: "Store", cell: (r) => <div><div className="font-medium text-slate-900">{r.store_name}</div><div className="text-xs text-slate-500">{r.full_name} · {r.email}</div></div> },
+                { header: "Store", cell: (r) => <div><div className="font-medium text-slate-900">{r.store_name}</div><div className="text-xs text-slate-500">{r.full_name ? `${r.full_name} · ${r.email}` : r.email}</div></div> },
                 { header: "College ID", cell: (r) => <span className="font-mono text-xs">{r.college_id_number}</span> },
                 { header: "Department", cell: (r) => r.department ?? "—" },
                 { header: "Status", cell: (r) => <Badge status={r.status} /> },

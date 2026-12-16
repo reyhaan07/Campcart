@@ -1,6 +1,8 @@
 # CampCart: implementation report
 
-15 December 2026. Covers every phase of the master spec. **CampCart is not production-ready yet.** The code is complete and tested locally, but nothing is deployed, and the API, admin portal and mobile app have not yet run against the live Supabase project.
+Updated 16 December 2026. This report covers every phase of the master spec. **CampCart is deployed but not production-ready yet.**
+- **Deployed:** the API (Render), the admin portal (Vercel) and the database (Supabase) are live. An Android APK is built.
+- **Not yet done:** online payments are on hold, push notifications need Firebase, and the app hasn't been tested end to end on a phone. Free-tier hosting also sleeps when idle.
 
 ## Status labels
 
@@ -21,18 +23,19 @@
 | Buyer + seller apps | One Expo app; seller screens unlock after approval | Students are usually both. |
 | Supabase project | New dedicated `campcart` (Mumbai) | Neither existing project was CampCart. |
 
-## Test results (run 15 Dec 2026)
+## Test results (run 16 Dec 2026)
 
 | Suite | Result |
 |---|---|
 | Backend pytest (API, rules, security, RLS) | **68 passed, 0 failed** |
-| Admin Playwright (real Chrome → real API → seeded DB) | **13 passed, 0 failed** |
-| Mobile Jest | **27 passed, 0 failed** |
-| Mobile `tsc --noEmit` with typed routes | 0 errors |
+| Admin Playwright (real Chrome → real API → seeded DB) | **18 passed, 0 failed** (2 opt-in screenshot specs skipped) |
+| Mobile Jest (logic + screen tests) | **48 passed, 0 failed** |
+| Mobile ESLint / `tsc --noEmit` with typed routes | 0 warnings / 0 errors |
+| Mobile Android APK (EAS Build, `preview`) | built: build `145f2bf3` |
 | Mobile Android production bundle (`expo export`) | built (Hermes bytecode) |
 | Admin production build (`tsc -b && vite build`) | built |
 | Supabase security advisor (live project) | **0 issues** |
-| Mutation check (state machine, ownership, stock lock deliberately broken) | suite failed as expected → tests are meaningful |
+| Mutation checks (state machine, ownership, stock lock, checkout idempotency, phone cleaning deliberately broken) | the suites failed, as they should |
 
 ## Features
 
@@ -47,11 +50,13 @@
 ### Authentication & roles
 | Feature | Status |
 |---|---|
-| Registration (name, email, mobile, password + confirm, terms) | VERIFIED IN SOURCE (mobile); trigger creating profile + buyer role VERIFIED BY TEST |
+| Registration (name, email, mobile, password + confirm, terms) | VERIFIED IN SOURCE (mobile); trigger creating profile + buyer role VERIFIED BY TEST; live sign-ups seen creating buyer-only accounts |
 | Email verification | REQUIRES LIVE ENVIRONMENT (Supabase setting) |
-| Login / logout / session expiry handling | VERIFIED BY TEST (admin Playwright; API expired-token test); mobile VERIFIED IN SOURCE + rendered once on web |
+| Login / logout / session expiry handling | VERIFIED BY TEST (admin Playwright, mobile login screen test, API expired-token test); admin login used live |
 | Password reset (admin + mobile deep link) | REQUIRES LIVE ENVIRONMENT |
-| Google login | BLOCKED: needs a Google Cloud OAuth client (optional) |
+| Google login: admin portal | VERIFIED BY TEST (Playwright with stubbed OAuth) + used live; non-admins refused |
+| Google login: mobile | VERIFIED BY TEST (redirect handling); Google sign-ins reach Supabase live; return to the app REQUIRES LIVE ENVIRONMENT (APK on a phone). In Expo Go the return step hangs (it is handed the `campcart://` address), so test with the APK. |
+| Complete-profile step for Google accounts (phone + terms, name prefilled from Google) | VERIFIED BY TEST (screen test) |
 | Backend JWT verification (HS256 + JWKS), RBAC from DB | VERIFIED BY TEST (15 auth tests) |
 | Secure token storage on device (Keychain/Keystore) | VERIFIED IN SOURCE |
 
@@ -63,7 +68,7 @@
 | Product details, seller info, reviews, availability | VERIFIED BY TEST (API) + rendered in browser |
 | Cart: add/remove/quantity, stock & availability validation, persistence | VERIFIED BY TEST |
 | Wishlist incl. unavailable items | VERIFIED BY TEST |
-| Checkout with server prices, multi-seller split, idempotency, no overselling | VERIFIED BY TEST |
+| Checkout with server prices, multi-seller split, idempotency, no overselling | VERIFIED BY TEST (API + mobile checkout screen) |
 | Order history, tracking timeline, cancel eligible orders | VERIFIED BY TEST (API); UI VERIFIED IN SOURCE |
 | Reviews after completion | VERIFIED BY TEST |
 | Report problem / product / user, follow-up messages | VERIFIED BY TEST |
@@ -101,15 +106,25 @@
 | Pay on collection recorded as verified payment at completion | VERIFIED BY TEST |
 | Online payments (order creation, signature/webhook verification, refunds, reconciliation) | BLOCKED: on hold by your decision; isolated interface in `services/payments.py`; checkout refuses `online` with 503 |
 | In-app notifications for buyers, sellers, admins | VERIFIED BY TEST |
-| Push notifications | REQUIRES LIVE ENVIRONMENT (needs `eas init` project id + device); token registration implemented |
+| Push notifications | BLOCKED: needs Firebase Cloud Messaging (steps in DEPLOYMENT.md). The EAS project id is set; token registration is implemented and fails quietly until FCM is configured |
 | Structured JSON logs, request ids, security headers, health check | VERIFIED BY TEST |
 | Rate limiting | VERIFIED BY TEST |
-| Render / Vercel / EAS configuration | VERIFIED IN SOURCE; not deployed |
+| Render / Vercel / EAS configuration | Deployed: API `/health` ok, admin portal live, Android APK built |
 
 ## Remaining work
 
-1. **You:** create the GitHub repo; set the DB password in Render; sign up and tell me your email (I'll grant admin); Expo account for builds.
-2. **Run against live Supabase:** deploy API to Render, run the smoke test in DEPLOYMENT.md (covers uploads, signed URLs, email confirm, password reset).
-3. **Online payments:** implement the Cashfree sandbox adapter when you're ready.
-4. **Mobile UI tests on a device** (none automated yet).
-5. **Nice to have:** Google login; Redis-backed rate limiter if you run more than one API instance; Supabase Pro for point-in-time recovery.
+**Needs you (see MANUAL_STEPS.md):**
+1. Install the APK and run the phone smoke test, including Google sign-in.
+2. Add categories in the admin portal.
+3. Publish the Google OAuth app so any Gmail account can sign in.
+4. Set up Firebase for push notifications.
+
+**Decisions or accounts:**
+5. Online payments (Cashfree or Razorpay; needs KYC/PAN).
+6. Paid hosting: Render to remove cold starts, Supabase Pro for point-in-time recovery and no auto-pause.
+7. Play Store (Google Play developer account) and iOS (Apple Developer account).
+
+**Engineering, later:**
+8. Device UI tests (e.g. Maestro on EAS).
+9. A Redis-backed rate limiter if more than one API instance runs.
+10. Find out why Expo Go is handed the `campcart://` return address (affects development only).

@@ -3,12 +3,14 @@
 | Suite | Tool | Count | Runs against | Command |
 |---|---|---|---|---|
 | Backend API + business rules | pytest | 68 | Fresh Postgres 16 built from the real migrations | `cd backend && pytest -q` |
-| Database RLS (part of the above) | pytest + psycopg | 8 | Same, queried as `anon` / `authenticated` roles | `pytest tests/test_rls.py` |
-| Admin portal end-to-end | Playwright (Chrome) | 13 | Production build → real FastAPI → seeded local Postgres | `cd admin && npm run test:e2e` |
-| Mobile logic | Jest (jest-expo) | 27 | Node | `cd mobile && npm test` |
-| Mobile static checks | tsc + typed routes, Metro bundle | — | — | `npx tsc --noEmit`, `npx expo export --platform android` |
+| Database RLS (part of the above) | pytest + psycopg | 8 | Same DB, queried as the `anon` / `authenticated` roles | `pytest tests/test_rls.py` |
+| Admin portal end-to-end | Playwright (Chrome) | 18 (+2 opt-in) | Production build → real FastAPI → seeded local Postgres | `cd admin && npm run test:e2e` |
+| Mobile logic + screens | Jest (jest-expo) + React Native Testing Library | 48 | Node | `cd mobile && npm test` |
+| Mobile static checks | ESLint (0 warnings), tsc + typed routes, Metro Android bundle | — | — | `npx eslint src`, `npx tsc --noEmit`, `npx expo export --platform android` |
 
-**Last run (15 Dec 2026): 68/68 backend, 13/13 browser, 27/27 mobile. All passed. Nothing is reported as passing unless it was run.**
+**Last run: 16 Dec 2026.** Results: 68/68 backend, 18/18 browser, 48/48 mobile. All passed. A suite is only reported as passing if it was actually run.
+
+The two opt-in Playwright specs (`screenshots.spec.ts`, `mobile-web.spec.ts`) produce screenshots and only run when their env flag is set.
 
 ## Setup
 
@@ -23,16 +25,45 @@ cd backend && pip install -r requirements-dev.txt && pytest -q
 
 `supabase/tests/supabase_stub.sql` recreates just enough of Supabase (`auth.users`, `auth.uid()`, the `anon`/`authenticated` roles) for the real migrations to run. It is never applied to a real project.
 
-E2E: `admin/scripts/run-e2e.sh` seeds `campcart_e2e` with records labelled `[E2E]`, starts the API on :8001 and the built portal on :4173, then runs Playwright. Only Supabase Auth's HTTP endpoint is stubbed (returning a correctly signed token); all other traffic is real. If Playwright can't download its browser, set `PW_CHROME_PATH=/usr/bin/google-chrome`.
+**Admin E2E:** `admin/scripts/run-e2e.sh` does the setup:
+- seeds `campcart_e2e` with records labelled `[E2E]`;
+- starts the API on :8001 and the built portal on :4173;
+- runs Playwright.
+
+Only Supabase Auth's HTTP endpoints are stubbed, returning correctly signed tokens; all other traffic is real. If Playwright can't download its browser, set `PW_CHROME_PATH=/usr/bin/google-chrome`.
+
+**Mobile screen tests** (`mobile/src/__tests__/screens`) render real screens, with mocks for the router, API client, auth context and Supabase; the shared mocks are in `src/testing/screenMocks.ts`. Icons are stubbed because they need native fonts. React Native Testing Library 14's `render` and `fireEvent` are async, so tests must `await` them.
 
 ## What is covered
 
-- **Journeys:** buyer (browse → search → cart → checkout → track → cancel/complete → review), seller (apply → approval → list → submit → approval → accept → ready → complete → earnings → payout), admin (login → dashboard → approve seller → reject/approve product → cancel order → disputes → reports/CSV → settings).
-- **Error cases:** invalid input, unauthorized and cross-user requests, expired/forged tokens, empty cart, duplicate checkout, duplicate complaint, duplicate category, out-of-stock, concurrent checkout, invalid status transitions, online payment not configured, rate limiting.
-- **Mutation check:** deliberately breaking the order state machine, buyer/seller ownership checks and stock locking made the suite fail (the DB constraint still stopped overselling, as designed).
+- **Journeys:**
+  - buyer: browse → search → cart → checkout → track → cancel/complete → review;
+  - seller: apply → approval → list → submit → approval → accept → ready → complete → earnings → payout;
+  - admin: login (email + Google) → dashboard → approve seller → reject/approve product → cancel order → disputes → reports/CSV → settings.
+- **Mobile screens:**
+  - login: validation, email normalisation, friendly errors, Google failure and cancel;
+  - complete-profile: Google name prefill, validation, saved payload;
+  - checkout: totals, pay-on-collection request, the same idempotency key on retry, multi-seller notice, out-of-stock block, consent required.
+- **Mobile logic:** OAuth redirect handling (code, tokens, errors), WebCrypto polyfill, formatting helpers.
+- **Error cases:**
+  - bad requests: invalid input, empty cart, invalid status transitions;
+  - access: unauthorized and cross-user requests, expired or forged tokens;
+  - duplicates: duplicate checkout, duplicate complaint, duplicate category;
+  - stock: out-of-stock, concurrent checkout;
+  - other: online payment not configured, rate limiting.
+- **Mutation checks:** I deliberately broke code to make sure the tests notice:
+  - the order state machine, buyer/seller ownership checks and stock locking: the backend suite failed;
+  - the checkout idempotency key and phone-number cleaning: the mobile screen tests failed.
 
 ## Not yet covered
 
-- Mobile screens are typechecked, bundled and rendered once in Chrome via Expo's web target (login, home, product verified visually); there are no automated UI tests on a device or emulator.
-- Nothing has run against the **live** Supabase project yet (this environment can't reach it). Run the smoke test in DEPLOYMENT.md after deploying.
-- Push notification delivery (needs an EAS project and a device).
+- **Real device runs.** No automated UI tests run on a device or emulator. The Android APK is built and being tested by hand.
+- **Live Supabase from tests.** This environment can't reach it. Live behaviour was checked by hand: admin sign-in by email and Google, Google sign-ups creating buyer-only accounts, the Render health check.
+- **Push notification delivery.** This needs Firebase Cloud Messaging set up first (see DEPLOYMENT.md).
+
+## Dependency audit (16 Dec 2026)
+
+- **Backend:** `pip-audit` found no known vulnerabilities.
+- **Admin:** `npm audit` found 0 issues.
+- **Mobile runtime dependencies:** 3 moderate advisories, all in `minimatch` through `@expo/fingerprint`. That is a build-time tool, so the issue doesn't ship in the app. npm's suggested "fix" is downgrading Expo to SDK 52, so it's left until Expo ships an update.
+- **Mobile including dev tools:** 22 moderate advisories, all in the test and lint toolchain.
