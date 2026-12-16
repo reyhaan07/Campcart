@@ -29,16 +29,16 @@ function SpaceBackgroundImpl() {
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         <Defs>
           <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#05061A" />
-            <Stop offset="0.45" stopColor="#0B0A26" />
-            <Stop offset="1" stopColor="#06060F" />
+            <Stop offset="0" stopColor="#020208" />
+            <Stop offset="0.5" stopColor="#06051A" />
+            <Stop offset="1" stopColor="#030309" />
           </LinearGradient>
           <RadialGradient id="nebulaA" cx="0.5" cy="0.5" r="0.5">
-            <Stop offset="0" stopColor="#7C5CFF" stopOpacity="0.38" />
+            <Stop offset="0" stopColor="#7C5CFF" stopOpacity="0.26" />
             <Stop offset="1" stopColor="#7C5CFF" stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id="nebulaB" cx="0.5" cy="0.5" r="0.5">
-            <Stop offset="0" stopColor="#B06CFF" stopOpacity="0.30" />
+            <Stop offset="0" stopColor="#B06CFF" stopOpacity="0.20" />
             <Stop offset="1" stopColor="#B06CFF" stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id="nebulaC" cx="0.5" cy="0.5" r="0.5">

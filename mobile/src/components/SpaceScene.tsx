@@ -1,18 +1,21 @@
 import { memo } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { SpaceBackground } from "./login/SpaceBackground";
-import { RotatingEarth } from "./RotatingEarth";
+import { HoloGlobe } from "./globe/HoloGlobe";
 
-/** The app-wide backdrop: night sky, and a slowly turning planet whose horizon sits `horizon` (0–1) down the screen. */
-function SpaceSceneImpl({ horizon = 0.42 }: { horizon?: number }) {
+/**
+ * App-wide backdrop: deep space with the holographic globe turning in it.
+ * `center` is where the globe's middle sits (fraction of screen height); `dim` fades it behind busy screens.
+ */
+function SpaceSceneImpl({ center = 0.6, scale = 1.05, dim = 0.55, centerY, size: fixedSize }:
+  { center?: number; scale?: number; dim?: number; centerY?: number; size?: number }) {
   const { width, height } = useWindowDimensions();
-  const w = Math.min(width, 560);
-  const top = Math.round(height * horizon) - 24;
+  const size = Math.round(fixedSize ?? Math.min(width, 560) * scale);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <SpaceBackground />
-      <View style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center" }}>
-        <RotatingEarth width={w} height={Math.max(200, height - top)} />
+      <View style={{ position: "absolute", left: 0, right: 0, top: Math.round((centerY ?? height * center) - size / 2), alignItems: "center", opacity: dim }}>
+        <HoloGlobe size={size} />
       </View>
     </View>
   );
