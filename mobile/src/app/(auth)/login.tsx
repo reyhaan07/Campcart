@@ -33,9 +33,6 @@ export default function Login() {
   const wordSize = Math.min(colWidth * 0.12, compact ? 40 : 50);
   // Narrow phones (360 dp is common on Android): shrink text a touch so nothing wraps.
   const narrow = colWidth < 380;
-  // The globe turns in the gap between the brand block and the sign-in buttons.
-  const [gap, setGap] = useState<{ y: number; h: number } | null>(null);
-  const globeSize = gap ? Math.min(colWidth * 1.02, gap.h * 1.34) : 0;
 
   const google = async () => {
     setGoogleBusy(true);
@@ -69,7 +66,7 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: BG }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
-      <SpaceScene centerY={gap ? gap.y + gap.h / 2 : win.height * 0.48} size={globeSize || colWidth * 0.8} dim={gap ? 1 : 0} />
+      <SpaceScene dim={0} />
       <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, minHeight: win.height, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: "center", paddingTop: compact ? 28 : 56 }}>
           <CampCartLogo size={logoSize} />
@@ -91,9 +88,8 @@ export default function Login() {
           </View>
         </View>
 
-        {/* the globe turns behind this gap */}
-        <View style={{ flexGrow: 1, minHeight: win.height * (compact ? 0.24 : 0.27) }}
-          onLayout={(e) => { const { y, height: h } = e.nativeEvent.layout; setGap((g) => (g && g.y === y && g.h === h ? g : { y, h })); }} />
+        {/* the Earth turns behind this gap (it sits in the middle of the background video) */}
+        <View style={{ flexGrow: 1, minHeight: win.height * (compact ? 0.24 : 0.28) }} />
 
         <View style={st.body}>
           <Text style={[st.welcome, narrow && { fontSize: 24 }, f("Poppins_600SemiBold")]} numberOfLines={1} adjustsFontSizeToFit>
