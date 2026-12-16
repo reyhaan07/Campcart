@@ -14,6 +14,11 @@ jest.mock("expo-router", () => {
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("expo-image", () => ({ Image: () => null }));
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
+jest.mock("@expo-google-fonts/poppins", () => ({ useFonts: () => [true] }));
+// The drawn artwork (react-native-svg) is checked visually in the browser, not in unit tests.
+jest.mock("@/components/login/SpaceBackground", () => ({ SpaceBackground: () => null }));
+jest.mock("@/components/login/Earth", () => ({ Earth: () => null }));
+jest.mock("@/components/login/CampCartLogo", () => ({ CampCartLogo: () => null }));
 jest.mock("@/lib/supabase", () => ({ supabase: { auth: require("@/testing/screenMocks").mockSupabaseAuth } }));
 jest.mock("@/lib/oauth", () => ({ signInWithGoogle: require("@/testing/screenMocks").mockGoogle }));
 
