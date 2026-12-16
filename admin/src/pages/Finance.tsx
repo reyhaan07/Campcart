@@ -12,7 +12,7 @@ interface Payment {
   id: string; provider: string; provider_payment_id: string | null; amount_paise: number; status: string; failure_reason: string | null;
   verified_at: string | null; created_at: string; order_id: string; order_number: string; buyer_name: string; store_name: string;
 }
-interface BalanceRow extends Balance { seller_id: string; store_name: string; full_name: string; email: string; status: string }
+interface BalanceRow extends Balance { seller_id: string; store_name: string; full_name: string; email: string; status: string; payout_upi_id: string | null }
 
 const TABS = [["upi", "UPI to check"], ["balances", "Seller balances"], ["payments", "All payments"]] as const;
 
@@ -80,7 +80,8 @@ export default function Finance() {
                     { header: "Cash commission", cell: (r) => money(r.cash_commission_paise), className: "text-right" },
                     { header: "Paid / collected", cell: (r) => `${money(r.paid_to_seller_paise)} / ${money(r.collected_from_seller_paise)}`, className: "text-right" },
                     { header: "Balance", cell: (r) => <BalanceText b={r} /> },
-                    { header: "", className: "text-right", cell: (r) => <Button variant="secondary" onClick={() => setSettling(r)}>Record settlement</Button> },
+                    { header: "Payout UPI", cell: (r) => r.payout_upi_id ? <span className="font-mono text-xs">{r.payout_upi_id}</span> : <span className="text-xs text-slate-400">Not added</span> },
+                    { header: "", className: "text-right", cell: (r) => <Button variant={r.balance_paise > 0 ? "primary" : "secondary"} onClick={() => setSettling(r)}>{r.balance_paise > 0 ? "Pay seller" : "Record settlement"}</Button> },
                   ]} />
               </Card>
             </>
@@ -107,7 +108,7 @@ export default function Finance() {
           )}
         </Loadable>
       )}
-      <SettlementDialog seller={settling ? { seller_id: settling.seller_id, store_name: settling.store_name, balance: settling } : null}
+      <SettlementDialog seller={settling ? { seller_id: settling.seller_id, store_name: settling.store_name, balance: settling, payout_upi_id: settling.payout_upi_id } : null}
         onClose={() => setSettling(null)} onDone={() => { setSettling(null); void balances.reload(); }} />
     </>
   );

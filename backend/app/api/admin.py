@@ -196,7 +196,7 @@ def sellers(status: Literal["pending", "approved", "rejected", "suspended"] | No
 @router.get("/sellers/{seller_id}")
 def seller_detail(seller_id: UUID, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
     sid = str(seller_id)
-    s = row(conn, """select s.user_id::text as id, s.store_name, s.description, s.college_id_number, s.department, s.pickup_location,
+    s = row(conn, """select s.user_id::text as id, s.store_name, s.description, s.college_id_number, s.department, s.pickup_location, s.payout_upi_id,
                             s.status::text, s.rejection_reason, s.reviewed_at, s.created_at, s.accepted_terms_at,
                             p.full_name, p.email, p.phone, p.status::text as account_status, rv.full_name as reviewed_by_name
                      from seller_profiles s join profiles p on p.id = s.user_id left join profiles rv on rv.id = s.reviewed_by
@@ -513,7 +513,7 @@ def review_payment(payment_id: UUID, body: PaymentReview, request: Request, admi
 
 @router.get("/finance/balances")
 def seller_balances(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
-    sellers = rows(conn, """select s.user_id::text as seller_id, s.store_name, p.full_name, p.email, s.status::text
+    sellers = rows(conn, """select s.user_id::text as seller_id, s.store_name, p.full_name, p.email, s.status::text, s.payout_upi_id
                             from seller_profiles s join profiles p on p.id = s.user_id order by s.store_name""")
     out = []
     for sp in sellers:
@@ -529,6 +529,21 @@ def seller_balances(admin: CurrentUser = Depends(require_admin), conn: Connectio
 @router.get("/sellers/{seller_id}/settlements")
 def seller_settlements(seller_id: UUID, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
     return {"balance": pay_svc.seller_balance(conn, str(seller_id)), "items": pay_svc.list_settlements(conn, str(seller_id))}
+
+
+@router.get("/sellers/{seller_id}/payout-qr")
+def payout_qr(seller_id: UUID, amount_paise: int = Query(gt=0, le=10_000_000), admin: CurrentUser = Depends(require_admin),
+              conn: Connection = Depends(get_db)):
+    """QR + UPI link for paying a seller their earnings: the admin scans it with their phone's UPI app."""
+    s = row(conn, """select s.store_name, s.payout_upi_id, p.full_name from seller_profiles s join profiles p on p.id = s.user_id
+                     where s.user_id = cast(:id as uuid)""", id=str(seller_id))
+    if not s:
+        raise not_found("Seller")
+    if not s["payout_upi_id"]:
+        raise conflict("no_payout_upi", "This seller hasn't added a UPI ID for payouts yet.")
+    payee = (s["full_name"] or s["store_name"])[:60]
+    uri = pay_svc.upi_uri(s["payout_upi_id"], payee, amount_paise, f"CampCart payout {s['store_name']}"[:80])
+    return {"upi_id": s["payout_upi_id"], "payee_name": payee, "amount_paise": amount_paise, "uri": uri, "qr": pay_svc.qr_data_uri(uri)}
 
 
 @router.post("/sellers/{seller_id}/settlements", status_code=201)

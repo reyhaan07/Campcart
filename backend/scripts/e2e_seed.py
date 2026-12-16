@@ -21,7 +21,8 @@ if "supabase.co" in URL or "pooler.supabase" in URL:
 
 FILES = ["supabase/tests/supabase_stub.sql", "supabase/migrations/20261215000100_core_schema.sql",
          "supabase/migrations/20261215000200_rls_policies.sql", "supabase/migrations/20261215000400_rls_hardening.sql",
-         "supabase/migrations/20261216000100_admin_upi_flow.sql"]
+         "supabase/migrations/20261216000100_admin_upi_flow.sql",
+         "supabase/migrations/20261216000200_seller_payout_upi.sql"]
 
 with psycopg.connect(ADMIN_URL, autocommit=True) as c:
     c.execute(f"drop database if exists {DB} with (force)")
@@ -45,6 +46,7 @@ with psycopg.connect(URL, autocommit=True) as c:
     c.execute("""insert into seller_profiles (user_id, store_name, college_id_number, pickup_location, status, accepted_terms_at)
                  values (%s, '[E2E] Live Store', 'E2E001', 'Main gate', 'approved', now()),
                         (%s, '[E2E] Applicant Store', 'E2E002', 'Library', 'pending', now())""", (seller, applicant))
+    c.execute("update seller_profiles set payout_upi_id = 'live-seller@okicici' where user_id = %s", (seller,))
     c.execute("insert into user_roles (user_id, role) values (%s, 'seller')", (seller,))
     c.execute("insert into seller_verification_documents (seller_id, doc_type, storage_path) values (%s, 'college_id', %s)",
               (applicant, f"{applicant}/id.jpg"))

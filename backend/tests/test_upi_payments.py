@@ -186,3 +186,48 @@ def test_admin_is_notified_of_every_order_step(upi_order, admin):
         assert t in titles
     metrics = admin.get("/api/v1/admin/dashboard").json()["metrics"]
     assert "upi_payments_to_check" in metrics and "refunds_to_send" in metrics
+
+
+# ---------------------------------------------------------------- paying sellers by UPI
+
+
+def test_seller_sets_and_clears_their_payout_upi_id(make_seller):
+    s = make_seller()
+    assert s.patch("/api/v1/seller/profile", json={"payout_upi_id": "not a upi"}).json()["error"]["code"] == "invalid_upi_id"
+    assert s.patch("/api/v1/seller/profile", json={"payout_upi_id": "  priya.s@okhdfcbank "}).json()["payout_upi_id"] == "priya.s@okhdfcbank"
+    assert s.get("/api/v1/seller/application").json()["payout_upi_id"] == "priya.s@okhdfcbank"
+    assert s.patch("/api/v1/seller/profile", json={"payout_upi_id": ""}).json()["payout_upi_id"] is None
+
+
+def test_payout_upi_id_is_not_on_public_store_pages(client, make_seller, make_product):
+    s = make_seller()
+    make_product(s)
+    s.patch("/api/v1/seller/profile", json={"payout_upi_id": "secret.seller@oksbi"})
+    r = client.get(f"/api/v1/catalog/sellers/{s.id}")
+    assert r.status_code == 200 and "secret.seller@oksbi" not in r.text
+
+
+def test_admin_gets_a_payout_qr_for_the_sellers_upi(admin, make_seller, make_user):
+    s = make_seller()
+    path = f"/api/v1/admin/sellers/{s.id}/payout-qr?amount_paise=19000"
+    assert make_user().get(path).status_code == 403
+    assert admin.get(path).json()["error"]["code"] == "no_payout_upi"
+    s.patch("/api/v1/seller/profile", json={"payout_upi_id": "seller-2@oksbi"})
+    d = admin.get(path).json()
+    assert d["upi_id"] == "seller-2@oksbi" and d["amount_paise"] == 19000
+    assert d["uri"].startswith("upi://pay?pa=seller-2@oksbi&") and "&am=190.00&" in d["uri"]
+    assert d["qr"].startswith("data:image/png;base64,")
+    assert admin.get(f"/api/v1/admin/sellers/{s.id}/payout-qr?amount_paise=0").status_code == 422
+    row = next(r for r in admin.get("/api/v1/admin/finance/balances").json()["items"] if r["seller_id"] == s.id)
+    assert row["payout_upi_id"] == "seller-2@oksbi"
+    assert admin.get(f"/api/v1/admin/sellers/{s.id}").json()["payout_upi_id"] == "seller-2@oksbi"
+
+
+def test_applying_with_a_payout_upi_id(make_user):
+    from tests.test_seller_admin import APPLICATION
+    u = make_user()
+    docs = [{"doc_type": "college_id", "storage_path": f"{u.id}/id.jpg"}]
+    app = {**APPLICATION, "store_name": f"Payout Shop {u.id[:6]}", "documents": docs}
+    assert u.post("/api/v1/seller/apply", json={**app, "payout_upi_id": "bad"}).json()["error"]["code"] == "invalid_upi_id"
+    assert u.post("/api/v1/seller/apply", json={**app, "payout_upi_id": "me@ybl"}).status_code == 201
+    assert u.get("/api/v1/seller/application").json()["payout_upi_id"] == "me@ybl"

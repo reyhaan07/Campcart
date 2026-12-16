@@ -10,12 +10,12 @@ import { pickImages, uploadToBucket } from "@/lib/upload";
 import { Body, Button, Checkbox, H2, InlineError, Input, Muted, Notice, Screen } from "@/components/ui";
 import { C, R, S } from "@/components/theme";
 
-interface Application { status: string; store_name?: string; description?: string; college_id_number?: string; department?: string; pickup_location?: string; rejection_reason?: string }
+interface Application { status: string; store_name?: string; description?: string; college_id_number?: string; department?: string; pickup_location?: string; payout_upi_id?: string | null; rejection_reason?: string }
 
 export default function Apply() {
   const { me, refreshMe } = useAuth();
   const act = useAction();
-  const [f, setF] = useState({ store_name: "", description: "", college_id_number: "", department: "", pickup_location: "" });
+  const [f, setF] = useState({ store_name: "", description: "", college_id_number: "", department: "", pickup_location: "", payout_upi_id: "" });
   const [doc, setDoc] = useState<{ uri: string; path: string } | null>(null);
   const [terms, setTerms] = useState(false);
   const [prev, setPrev] = useState<Application | null>(null);
@@ -24,7 +24,7 @@ export default function Apply() {
   useEffect(() => {
     api.get<Application>("/seller/application").then((a) => {
       setPrev(a);
-      if (a.status === "rejected") setF({ store_name: a.store_name ?? "", description: a.description ?? "", college_id_number: a.college_id_number ?? "", department: a.department ?? "", pickup_location: a.pickup_location ?? "" });
+      if (a.status === "rejected") setF({ store_name: a.store_name ?? "", description: a.description ?? "", college_id_number: a.college_id_number ?? "", department: a.department ?? "", pickup_location: a.pickup_location ?? "", payout_upi_id: a.payout_upi_id ?? "" });
     }).catch(() => {});
   }, []);
 
@@ -43,11 +43,12 @@ export default function Apply() {
     if (f.store_name.trim().length < 2) return act.setError("Enter a store name.");
     if (f.college_id_number.trim().length < 2) return act.setError("Enter your college ID / roll number.");
     if (f.pickup_location.trim().length < 2) return act.setError("Where should buyers collect from?");
+    if (f.payout_upi_id.trim() && !/^[\w.-]{2,256}@[A-Za-z][A-Za-z0-9]{1,63}$/.test(f.payout_upi_id.trim())) return act.setError("Enter a UPI ID like name@okaxis, or leave it empty.");
     if (!doc) return act.setError("Upload a photo of your college ID card.");
     if (!terms) return act.setError("Accept the seller terms to continue.");
     const ok = await act.run(() => api.post("/seller/apply", {
       store_name: f.store_name.trim(), description: f.description.trim() || null, college_id_number: f.college_id_number.trim(),
-      department: f.department.trim() || null, pickup_location: f.pickup_location.trim(), accept_terms: true,
+      department: f.department.trim() || null, pickup_location: f.pickup_location.trim(), payout_upi_id: f.payout_upi_id.trim() || null, accept_terms: true,
       documents: [{ doc_type: "college_id", storage_path: doc.path }],
     }));
     if (ok) { await refreshMe(); router.replace("/account"); }
@@ -62,6 +63,8 @@ export default function Apply() {
       <Input label="College ID / roll number" value={f.college_id_number} onChangeText={set("college_id_number")} autoCapitalize="characters" maxLength={40} />
       <Input label="Department (optional)" value={f.department} onChangeText={set("department")} maxLength={80} />
       <Input label="Pickup location" value={f.pickup_location} onChangeText={set("pickup_location")} maxLength={200} hint="Where buyers meet you, e.g. “Library entrance, 1–2 pm”" />
+      <Input label="Your UPI ID for payouts (optional)" value={f.payout_upi_id} onChangeText={set("payout_upi_id")} autoCapitalize="none" autoCorrect={false}
+        keyboardType="email-address" maxLength={320} hint="When buyers pay CampCart by UPI, CampCart sends you your share here (minus commission). e.g. name@oksbi" />
       <H2>College ID card</H2>
       <Muted>Only CampCart admins can see this photo. It’s used once to verify you.</Muted>
       <Pressable onPress={pickId} accessibilityRole="button" accessibilityLabel="Upload college ID photo"

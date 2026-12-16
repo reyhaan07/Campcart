@@ -100,6 +100,7 @@ class SellerApplication(Strict):
     college_id_number: str = Field(min_length=2, max_length=40)
     department: str | None = Field(None, max_length=80)
     pickup_location: str = Field(min_length=2, max_length=200)
+    payout_upi_id: str | None = Field(None, max_length=320)   # where CampCart pays the seller's UPI earnings
     accept_terms: Literal[True]
     documents: list[SellerDocument] = Field(min_length=1, max_length=4)
 
@@ -107,6 +108,7 @@ class SellerApplication(Strict):
 class SellerProfileUpdate(Strict):
     description: str | None = Field(None, max_length=1000)
     pickup_location: str | None = Field(None, min_length=2, max_length=200)
+    payout_upi_id: str | None = Field(None, max_length=320)   # "" removes it
 
 
 class Attribute(Strict):

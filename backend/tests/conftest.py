@@ -29,7 +29,8 @@ MIGRATIONS = [ROOT / "supabase/tests/supabase_stub.sql",
               ROOT / "supabase/migrations/20261215000100_core_schema.sql",
               ROOT / "supabase/migrations/20261215000200_rls_policies.sql",
               ROOT / "supabase/migrations/20261215000400_rls_hardening.sql",
-              ROOT / "supabase/migrations/20261216000100_admin_upi_flow.sql"]
+              ROOT / "supabase/migrations/20261216000100_admin_upi_flow.sql",
+              ROOT / "supabase/migrations/20261216000200_seller_payout_upi.sql"]
 
 
 def _build_db():
