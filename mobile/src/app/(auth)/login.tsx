@@ -31,6 +31,8 @@ export default function Login() {
   const compact = win.height < 760;
   const logoSize = Math.min(colWidth * 0.36, compact ? 112 : 150);
   const wordSize = Math.min(colWidth * 0.135, compact ? 44 : 56);
+  // Narrow phones (360 dp is common on Android): shrink text a touch so nothing wraps.
+  const narrow = colWidth < 380;
 
   const google = async () => {
     setGoogleBusy(true);
@@ -90,14 +92,14 @@ export default function Login() {
         <View style={{ flexGrow: 1, minHeight: win.height * (compact ? 0.1 : 0.16) }} />
 
         <View style={st.body}>
-          <Text style={[st.welcome, f("Poppins_600SemiBold")]}>
+          <Text style={[st.welcome, narrow && { fontSize: 24 }, f("Poppins_600SemiBold")]} numberOfLines={1} adjustsFontSizeToFit>
             Welcome to <Text style={{ color: GOLD }}>CampCart</Text>
           </Text>
-          <Text style={[st.tagline, f("Poppins_400Regular")]}>Your campus marketplace, just a tap away.</Text>
+          <Text style={[st.tagline, narrow && { fontSize: 14 }, f("Poppins_400Regular")]}>Your campus marketplace, just a tap away.</Text>
 
-          <GlassButton label="Continue with Google" onPress={google} busy={googleBusy} disabled={busy} font={f("Poppins_500Medium")}
+          <GlassButton label="Continue with Google" onPress={google} busy={googleBusy} disabled={busy} font={f("Poppins_500Medium")} narrow={narrow}
             icon={<Image source={require("../../../assets/google-g.png")} style={{ width: 26, height: 26 }} contentFit="contain" />} />
-          <GlassButton label="Continue with email" onPress={openEmail} disabled={googleBusy} active={showEmail} font={f("Poppins_500Medium")}
+          <GlassButton label="Continue with email" onPress={openEmail} disabled={googleBusy} active={showEmail} font={f("Poppins_500Medium")} narrow={narrow}
             icon={<Ionicons name="mail-outline" size={26} color="#fff" />} />
 
           {error && !showEmail && <Text style={st.error} accessibilityRole="alert">{error}</Text>}
@@ -136,8 +138,8 @@ export default function Login() {
   );
 }
 
-function GlassButton({ label, onPress, icon, busy, disabled, active, font }: {
-  label: string; onPress: () => void; icon: React.ReactNode; busy?: boolean; disabled?: boolean; active?: boolean; font: object | null;
+function GlassButton({ label, onPress, icon, busy, disabled, active, font, narrow }: {
+  label: string; onPress: () => void; icon: React.ReactNode; busy?: boolean; disabled?: boolean; active?: boolean; font: object | null; narrow?: boolean;
 }) {
   const off = disabled || busy;
   return (
@@ -145,8 +147,8 @@ function GlassButton({ label, onPress, icon, busy, disabled, active, font }: {
       disabled={off} onPress={onPress}
       style={({ pressed }) => [st.glass, active && { borderColor: GOLD }, pressed && { backgroundColor: "rgba(139,124,255,0.16)" }, off && !busy && { opacity: 0.6 }]}>
       <View style={st.glassIcon}>{busy ? <ActivityIndicator color="#fff" /> : icon}</View>
-      <Text style={[st.glassText, font]}>{label}</Text>
-      <View style={st.glassIcon} />
+      <Text style={[st.glassText, narrow && { fontSize: 16, marginHorizontal: 8 }, font]} numberOfLines={1}>{label}</Text>
+      <View style={[st.glassIcon, narrow && { width: 12 }]} />
     </Pressable>
   );
 }
