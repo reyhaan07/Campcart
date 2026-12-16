@@ -86,24 +86,24 @@ describe("Checkout screen", () => {
     expect(mockApi.post).not.toHaveBeenCalled();
   });
 
-  it("offers online payment when enabled and opens payment on the order screen", async () => {
-    mockApi.get.mockImplementation(async (path) => path === "/payments/config"
-      ? { online_enabled: true, provider: "razorpay", test_mode: true } : cart([item()]));
+  it("offers UPI to CampCart when the admin has set a UPI ID", async () => {
+    mockApi.get.mockImplementation(async (path) => path === "/catalog/payment-options" ? { cash: true, admin_upi: true } : cart([item()]));
     mockApi.post.mockResolvedValue({ orders: [{ id: "o9" }] });
     await render(<Checkout />);
-    await fireEvent.press(await screen.findByLabelText("Pay online now"));
-    expect(screen.getByText(/Test mode: no real money/)).toBeTruthy();
-    await fill();
+    await fireEvent.press(await screen.findByLabelText("Pay CampCart by UPI"));
+    await fireEvent.changeText(screen.getByLabelText("Mobile number"), "9876543210");
     await fireEvent.press(screen.getByText("Place order"));
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/order/[id]", params: { id: "o9", placed: "1", pay: "1" } }));
-    expect((mockApi.post.mock.calls[0][1] as { payment_method: string }).payment_method).toBe("online");
+    expect(await screen.findByText(/Confirm you will pay CampCart by UPI/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("checkbox"));
+    await fireEvent.press(screen.getByText("Place order"));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/order/[id]", params: { id: "o9", placed: "1" } }));
+    expect((mockApi.post.mock.calls[0][1] as { payment_method: string }).payment_method).toBe("admin_upi");
   });
 
-  it("hides online payment when it isn't configured", async () => {
-    mockApi.get.mockImplementation(async (path) => path === "/payments/config"
-      ? { online_enabled: false, provider: null, test_mode: false } : cart([item()]));
+  it("offers only cash when UPI isn't set up", async () => {
+    mockApi.get.mockImplementation(async (path) => path === "/catalog/payment-options" ? { cash: true, admin_upi: false } : cart([item()]));
     await render(<Checkout />);
-    expect(await screen.findByText("Online payment is not available yet.")).toBeTruthy();
-    expect(screen.queryByLabelText("Pay online now")).toBeNull();
+    expect(await screen.findByText("UPI payment is not available yet.")).toBeTruthy();
+    expect(screen.queryByLabelText("Pay CampCart by UPI")).toBeNull();
   });
 });

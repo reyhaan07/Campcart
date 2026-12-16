@@ -7,7 +7,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button, Card, Checkbox, H2, InlineError, Input, Load, Muted, Notice, Row, Screen } from "@/components/ui";
 import { C, S } from "@/components/theme";
 import { money, newIdempotencyKey } from "@/lib/format";
-import type { PaymentConfig } from "@/lib/payments";
 import type { Cart, OrderDetail } from "@/types";
 
 const PHONE = /^\+?[0-9]{10,15}$/;
@@ -16,10 +15,10 @@ export default function Checkout() {
   const { buy_now, qty } = useLocalSearchParams<{ buy_now?: string; qty?: string }>();
   const { me, refreshMe } = useAuth();
   const cart = useApi(() => api.get<Cart>("/cart"), [], { refetchOnFocus: false });
-  const payCfg = useApi(() => api.get<PaymentConfig>("/payments/config"), [], { refetchOnFocus: false });
-  const onlineAvailable = !!payCfg.data?.online_enabled;
-  const [method, setMethod] = useState<"pay_on_collection" | "online">("pay_on_collection");
-  const online = method === "online" && onlineAvailable;
+  const payOpts = useApi(() => api.get<{ cash: boolean; admin_upi: boolean }>("/catalog/payment-options"), [], { refetchOnFocus: false });
+  const upiAvailable = !!payOpts.data?.admin_upi;
+  const [method, setMethod] = useState<"pay_on_collection" | "admin_upi">("pay_on_collection");
+  const upi = method === "admin_upi" && upiAvailable;
   const act = useAction();
   const [name, setName] = useState(me?.full_name ?? "");
   const [phone, setPhone] = useState(me?.phone ?? "");
@@ -38,10 +37,10 @@ export default function Checkout() {
         const place = async () => {
           if (name.trim().length < 2) return act.setError("Enter the name the seller should expect.");
           if (!PHONE.test(phone.replace(/\s/g, ""))) return act.setError("Enter a valid mobile number so the seller can reach you.");
-          if (!agree) return act.setError(online ? "Confirm you will collect the items at the pickup point." : "Confirm you will collect and pay at pickup.");
+          if (!agree) return act.setError(upi ? "Confirm you will pay CampCart by UPI and collect at the pickup point." : "Confirm you will collect and pay at pickup.");
           const res = await act.run(() => api.post<{ orders: OrderDetail[] }>("/orders/checkout", {
             idempotency_key: idemKey, contact_name: name.trim(), contact_phone: phone.replace(/\s/g, ""),
-            buyer_note: note.trim() || null, payment_method: online ? "online" : "pay_on_collection",
+            buyer_note: note.trim() || null, payment_method: upi ? "admin_upi" : "pay_on_collection",
             items: buy_now ? [{ product_id: buy_now, quantity: Number(qty ?? 1) }] : undefined,
           }));
           if (!res) return;
@@ -49,15 +48,14 @@ export default function Checkout() {
           const first = res.orders[0];
           router.dismissAll();
           router.replace("/orders");
-          // Online: the order screen opens the payment page straight away ("pay" param).
-          router.push({ pathname: "/order/[id]", params: { id: first.id, placed: res.orders.length > 1 ? String(res.orders.length) : "1", ...(online ? { pay: "1" } : {}) } });
+          router.push({ pathname: "/order/[id]", params: { id: first.id, placed: res.orders.length > 1 ? String(res.orders.length) : "1" } });
         };
         const issues = act.error && act.error.includes("can't be ordered");
         return (
           <Screen footer={
             <View style={{ gap: S.sm }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ color: C.muted, fontSize: 16 }}>{online ? "Pay now online" : "Pay at pickup"}</Text>
+                <Text style={{ color: C.muted, fontSize: 16 }}>{upi ? "Pay CampCart by UPI" : "Pay cash at pickup"}</Text>
                 <Text style={{ fontWeight: "800", fontSize: 18 }}>{money(total)}</Text>
               </View>
               <Button title="Place order" busy={act.busy} disabled={!lines.length || blocked} onPress={place} />
@@ -88,14 +86,14 @@ export default function Checkout() {
             <Input label="Note for the seller (optional)" value={note} onChangeText={setNote} multiline maxLength={500} />
 
             <H2>Payment</H2>
-            <PayOption selected={!online} onPress={() => setMethod("pay_on_collection")} title="Pay on collection"
-              text="Pay the seller in cash or UPI when you pick up the item. They mark it paid in the app." />
-            {onlineAvailable ? (
-              <PayOption selected={online} onPress={() => setMethod("online")} title="Pay online now"
-                text={`UPI, cards or netbanking through Razorpay. Pay within 30 minutes to keep the order.${payCfg.data?.test_mode ? " (Test mode: no real money.)" : ""}`} />
-            ) : <Muted style={{ marginBottom: S.sm }}>Online payment is not available yet.</Muted>}
-            {online && sellers.length > 1 && <Notice tone="info">Each seller’s order is paid separately. You’ll pay the first one now and the others from My orders.</Notice>}
-            <Checkbox checked={agree} onChange={setAgree}>{online ? "I’ll collect my items from the pickup point." : "I’ll collect from the pickup point and pay the seller at handover."}</Checkbox>
+            <PayOption selected={!upi} onPress={() => setMethod("pay_on_collection")} title="Cash at pickup"
+              text="Pay the seller in cash when you collect the item." />
+            {upiAvailable ? (
+              <PayOption selected={upi} onPress={() => setMethod("admin_upi")} title="Pay CampCart by UPI"
+                text="After the seller accepts, scan CampCart’s QR (or open your UPI app) and enter the 12-digit reference number. CampCart confirms it." />
+            ) : <Muted style={{ marginBottom: S.sm }}>UPI payment is not available yet.</Muted>}
+            {upi && sellers.length > 1 && <Notice tone="info">Each seller’s order is paid separately, once that seller accepts it.</Notice>}
+            <Checkbox checked={agree} onChange={setAgree}>{upi ? "I’ll pay CampCart by UPI when the seller accepts, and collect from the pickup point." : "I’ll collect from the pickup point and pay the seller at handover."}</Checkbox>
             <InlineError message={act.error} />
             {issues && act.error && <Button variant="secondary" title="Review cart" onPress={() => router.back()} />}
           </Screen>

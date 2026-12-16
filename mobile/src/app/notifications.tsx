@@ -11,13 +11,13 @@ import type { Notification, Paged } from "@/types";
 /** Where tapping a notification takes you, based on what it's about. */
 function target(n: Notification, isSeller: boolean) {
   const d = n.data ?? {};
-  if (d.order_id) return isSeller && (n.type === "new_order" || n.type === "order_status")
+  if (d.order_id) return isSeller && (n.type === "new_order" || n.type === "order_status" || n.type === "order_paid")
     ? { pathname: "/seller/order/[id]" as const, params: { id: d.order_id } }
     : { pathname: "/order/[id]" as const, params: { id: d.order_id } };
   if (d.product_id) return { pathname: "/seller/product-form" as const, params: { id: d.product_id } };
   if (d.complaint_id && n.type === "new_complaint") return { pathname: "/seller/complaints" as const };
   if (d.complaint_id) return { pathname: "/support/[id]" as const, params: { id: d.complaint_id } };
-  if (d.payout_id) return { pathname: "/seller/earnings" as const };
+  if (d.payout_id || d.settlement_id) return { pathname: "/seller/earnings" as const };
   return null;
 }
 

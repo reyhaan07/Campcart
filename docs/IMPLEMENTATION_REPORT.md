@@ -2,7 +2,7 @@
 
 Updated 16 December 2026. This report covers every phase of the master spec. **CampCart is deployed but not production-ready yet.**
 - **Deployed:** the API (Render), the admin portal (Vercel) and the database (Supabase) are live. An Android APK is built.
-- **Not yet done:** online payments are built but need your Razorpay keys, push notifications need Firebase, and the app hasn't been tested end to end on a phone. Free-tier hosting also sleeps when idle.
+- **Not yet done:** UPI payments need CampCart's UPI ID set in Admin → Settings, push notifications need Firebase, and the app hasn't been tested end to end on a phone. Free-tier hosting also sleeps when idle.
 
 ## Status labels
 
@@ -17,7 +17,7 @@ Updated 16 December 2026. This report covers every phase of the master spec. **C
 | Decision | Choice | Reason |
 |---|---|---|
 | Fulfilment | Campus pickup | "CampCart" is a campus marketplace; no addresses or couriers needed. |
-| Payment | Pay on collection, plus online through Razorpay (test mode until KYC) | Razorpay test keys need no PAN; live keys after KYC need no code change. Each seller's order is paid separately. |
+| Payment | Cash to the seller at pickup, or UPI to CampCart after the seller accepts (admin confirms the UTR). Razorpay was built, then removed at your request. | Your workflow: the admin collects UPI payments and commission. No gateway or KYC needed. |
 | Commission | 5% of subtotal, admin-configurable, snapshotted per order | Default; change in Admin → Settings. |
 | Moderation | Admin approves every seller (college ID) and every product | Spec: "Do not automatically approve sellers". |
 | Buyer + seller apps | One Expo app; seller screens unlock after approval | Students are usually both. |
@@ -27,8 +27,8 @@ Updated 16 December 2026. This report covers every phase of the master spec. **C
 
 | Suite | Result |
 |---|---|
-| Backend pytest (API, rules, security, RLS, payments) | **86 passed, 0 failed** |
-| Admin Playwright (real Chrome → real API → seeded DB) | **18 passed, 0 failed** (2 opt-in screenshot specs skipped) |
+| Backend pytest (API, rules, security, RLS, UPI payments) | **75 passed, 0 failed** |
+| Admin Playwright (real Chrome → real API → seeded DB) | **22 passed, 0 failed** (2 opt-in screenshot specs skipped) |
 | Mobile Jest (logic + screen tests) | **57 passed, 0 failed** |
 | Mobile ESLint / `tsc --noEmit` with typed routes | 0 warnings / 0 errors |
 | Mobile Android APK (EAS Build, `preview`) | built: build `145f2bf3` |
@@ -104,9 +104,10 @@ Updated 16 December 2026. This report covers every phase of the master spec. **C
 | Feature | Status |
 |---|---|
 | Pay on collection recorded as verified payment at completion | VERIFIED BY TEST |
-| Online payments (Razorpay): server-created orders, hosted checkout, signature + webhook verification, idempotent capture, amount check | VERIFIED BY TEST (18 backend tests with the Razorpay API mocked; mutation-checked) + mobile tests; live test-mode payment REQUIRES LIVE ENVIRONMENT (needs your Razorpay test keys in Render) |
-| Refunds: automatic full refund when a paid order is cancelled; refund of payments that arrive after expiry; admin retry; refund webhooks | VERIFIED BY TEST |
-| Unpaid online orders expire after 30 minutes and release stock | VERIFIED BY TEST |
+| Pay CampCart by UPI: QR + UPI link after acceptance, UTR + optional screenshot, admin approve/reject, single-use UTR | VERIFIED BY TEST (7 backend tests, mutation-checked; 3 mobile card tests; 2 Playwright) |
+| Seller running balance (UPI earnings vs. cash commission) and admin-recorded settlements | VERIFIED BY TEST (backend + Playwright) |
+| Admin notification panel: bell with unread count, every order step, payments to check, cash reports, refunds | VERIFIED BY TEST (backend + Playwright) |
+| Refunds for cancelled UPI orders: refund task for the admin, recorded with the UPI reference; buyer notified | VERIFIED BY TEST |
 | In-app notifications for buyers, sellers, admins | VERIFIED BY TEST |
 | Push notifications | BLOCKED: needs Firebase Cloud Messaging (steps in DEPLOYMENT.md). The EAS project id is set; token registration is implemented and fails quietly until FCM is configured |
 | Structured JSON logs, request ids, security headers, health check | VERIFIED BY TEST |
@@ -122,7 +123,7 @@ Updated 16 December 2026. This report covers every phase of the master spec. **C
 4. Set up Firebase for push notifications.
 
 **Decisions or accounts:**
-5. Razorpay: add test keys and the webhook in Render (MANUAL_STEPS.md), then complete KYC and switch to live keys.
+5. Set CampCart's UPI ID in Admin → Settings (MANUAL_STEPS.md §5).
 6. Paid hosting: Render to remove cold starts, Supabase Pro for point-in-time recovery and no auto-pause.
 7. Play Store (Google Play developer account) and iOS (Apple Developer account).
 

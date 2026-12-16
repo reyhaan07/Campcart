@@ -137,8 +137,8 @@ test("commission setting round-trips", async ({ page }) => {
   const input = page.getByLabel("Rate (%)");
   await expect(input).toHaveValue("5");
   await input.fill("7.5");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Saved")).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Rate (%)")).toHaveValue("7.5");
 });

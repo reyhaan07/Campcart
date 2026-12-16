@@ -13,9 +13,9 @@ from sqlalchemy.engine import Connection
 from app.core.db import execute, get_db, row, rows, scalar
 from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.core.security import CurrentUser, require_admin
-from app.schemas.requests import (AdminCancel, CategoryIn, CategoryPatch, CommissionIn, ComplaintUpdate, FeatureIn,
-                                  PayoutUpdate, ProductRejection, ReasonIn)
+from app.schemas.requests import (AdminCancel, CategoryIn, CategoryPatch, CommissionIn, ComplaintUpdate, FeatureIn, PaymentReview, PayoutUpdate, ProductRejection, ReasonIn, RefundSent, SettlementIn, UpiSettingsIn)
 from app.services import orders as order_svc
+from app.services import payments as pay_svc
 from app.services.common import Page, fetch_images, log_admin, notify, page_params, public_url
 from app.api.orders import order_detail
 from app.api.seller import earnings_summary
@@ -62,7 +62,9 @@ def dashboard(admin: CurrentUser = Depends(require_admin), conn: Connection = De
                                 count(*) filter (where status = 'failed') as failed_payments,
                                 (select count(*) from refunds) as refunds,
                                 (select coalesce(sum(amount_paise), 0) from seller_payouts where status in ('requested','processing')) as pending_payouts_paise,
-                                (select count(*) from complaints where status in ('open','investigating')) as open_disputes
+                                (select count(*) from complaints where status in ('open','investigating')) as open_disputes,
+                                count(*) filter (where provider = 'admin_upi' and status = 'pending') as upi_payments_to_check,
+                                (select count(*) from refunds where status = 'pending') as refunds_to_send
                          from payments""")
     metrics = {**users, **sellers, **products, **orders, **money}
 
@@ -212,6 +214,8 @@ def seller_detail(seller_id: UUID, admin: CurrentUser = Depends(require_admin), 
                                     order by c.created_at desc limit 50""", id=sid)
     s["finance"] = earnings_summary(conn, sid)
     s["payouts"] = rows(conn, "select id::text, amount_paise, status::text, reference, created_at, processed_at from seller_payouts where seller_id = cast(:id as uuid) order by created_at desc limit 50", id=sid)
+    s["balance"] = pay_svc.seller_balance(conn, sid)
+    s["settlements"] = pay_svc.list_settlements(conn, sid)
     s["history"] = rows(conn, """select l.action, l.details, l.created_at, p.full_name as admin_name from admin_activity_logs l
                                  join profiles p on p.id = l.admin_id where l.entity_type = 'seller' and l.entity_id = :id
                                  order by l.created_at desc""", id=sid)
@@ -473,22 +477,68 @@ def cancel_order(order_id: UUID, body: AdminCancel, request: Request, admin: Cur
     return order(order_id, admin, conn)
 
 @router.post("/orders/{order_id}/refund")
-def refund_order(order_id: UUID, request: Request, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
-    """Refund a cancelled order's online payment, e.g. to retry after the gateway failed earlier."""
-    from app.services.payments import refund_order as do_refund
-    o = row(conn, "select status::text, payment_method::text, payment_status::text from orders where id = cast(:id as uuid) for update", id=str(order_id))
-    if not o:
-        raise not_found("Order")
-    if o["status"] != "cancelled":
-        raise conflict("order_not_cancelled", "Cancel the order before refunding it")
-    if o["payment_method"] != "online" or o["payment_status"] != "paid":
-        raise conflict("nothing_to_refund", "This order has no online payment waiting to be refunded")
-    result = do_refund(conn, str(order_id), "Refund issued by admin", admin.id)
-    log_admin(conn, request, admin.id, "order_refunded", "order", str(order_id), result or {})
-    # A failed attempt is recorded (and must not be rolled back), so report it in the response instead of raising.
-    detail = order(order_id, admin, conn)
-    detail["refund_result"] = result
-    return detail
+def mark_refund_sent(order_id: UUID, body: RefundSent, request: Request, admin: CurrentUser = Depends(require_admin),
+                     conn: Connection = Depends(get_db)):
+    """Record that the admin sent a pending refund back to the buyer by UPI."""
+    pay_svc.complete_refund(conn, str(order_id), admin.id, body.reference)
+    log_admin(conn, request, admin.id, "refund_sent", "order", str(order_id), {"reference": body.reference})
+    return order(order_id, admin, conn)
+
+# ---------------------------------------------------------------- UPI payments to check
+
+
+@router.get("/payments/upi-pending")
+def upi_pending(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    items = rows(conn, """
+        select pm.id::text, pm.provider_payment_id as utr, pm.amount_paise, pm.proof_path, pm.created_at,
+               o.id::text as order_id, o.order_number, o.status::text as order_status, o.total_paise,
+               b.full_name as buyer_name, b.email as buyer_email, o.contact_phone, s.store_name
+        from payments pm join orders o on o.id = pm.order_id
+        join profiles b on b.id = o.buyer_id join seller_profiles s on s.user_id = o.seller_id
+        where pm.provider = 'admin_upi' and pm.status = 'pending'
+        order by pm.created_at""")
+    return {"items": items, "upi": pay_svc.upi_settings(conn)}
+
+
+@router.post("/payments/{payment_id}/review")
+def review_payment(payment_id: UUID, body: PaymentReview, request: Request, admin: CurrentUser = Depends(require_admin),
+                   conn: Connection = Depends(get_db)):
+    result = pay_svc.review_upi_payment(conn, str(payment_id), admin.id, body.action == "approve", body.reason)
+    log_admin(conn, request, admin.id, f"upi_payment_{body.action}d", "payment", str(payment_id),
+              {"reason": body.reason} if body.reason else {})
+    return result
+
+# ---------------------------------------------------------------- seller balances & settlements
+
+
+@router.get("/finance/balances")
+def seller_balances(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    sellers = rows(conn, """select s.user_id::text as seller_id, s.store_name, p.full_name, p.email, s.status::text
+                            from seller_profiles s join profiles p on p.id = s.user_id order by s.store_name""")
+    out = []
+    for sp in sellers:
+        b = pay_svc.seller_balance(conn, sp["seller_id"])
+        if sp["status"] == "approved" or b["balance_paise"] != 0:
+            out.append({**sp, **b})
+    out.sort(key=lambda r: -abs(r["balance_paise"]))
+    return {"items": out,
+            "totals": {"owed_to_sellers_paise": sum(r["owed_to_seller_paise"] for r in out),
+                       "owed_by_sellers_paise": sum(r["owed_by_seller_paise"] for r in out)}}
+
+
+@router.get("/sellers/{seller_id}/settlements")
+def seller_settlements(seller_id: UUID, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    return {"balance": pay_svc.seller_balance(conn, str(seller_id)), "items": pay_svc.list_settlements(conn, str(seller_id))}
+
+
+@router.post("/sellers/{seller_id}/settlements", status_code=201)
+def add_settlement(seller_id: UUID, body: SettlementIn, request: Request, admin: CurrentUser = Depends(require_admin),
+                   conn: Connection = Depends(get_db)):
+    result = pay_svc.record_settlement(conn, str(seller_id), admin.id, body.direction, body.amount_paise,
+                                       body.method, body.reference, body.note)
+    log_admin(conn, request, admin.id, "settlement_recorded", "seller", str(seller_id),
+              {"direction": body.direction, "amount_paise": body.amount_paise, "method": body.method, "reference": body.reference})
+    return result
 
 # ---------------------------------------------------------------- finance
 
@@ -738,6 +788,21 @@ def activity_logs(action: str | None = Query(None, max_length=60), entity_type: 
 @router.get("/settings")
 def settings(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
     return {r["key"]: r["value"] for r in rows(conn, "select key, value from platform_settings")}
+
+
+@router.put("/settings/upi")
+def set_upi(body: UpiSettingsIn, request: Request, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    upi_id = body.upi_id.strip()
+    if upi_id and not pay_svc.UPI_ID_RE.match(upi_id):
+        raise bad_request("invalid_upi_id", "Enter a UPI ID like name@okaxis")
+    old = pay_svc.upi_settings(conn)
+    for k, v in (("admin_upi_id", upi_id), ("admin_upi_name", body.payee_name.strip())):
+        execute(conn, """insert into platform_settings (key, value, updated_by, updated_at) values (:k, to_jsonb(cast(:v as text)), cast(:a as uuid), now())
+                         on conflict (key) do update set value = excluded.value, updated_by = excluded.updated_by, updated_at = now()""",
+                k=k, v=v, a=admin.id)
+    log_admin(conn, request, admin.id, "upi_settings_changed", "settings", "upi",
+              {"from": old["upi_id"] or None, "to": upi_id or None, "payee_name": body.payee_name.strip()})
+    return pay_svc.upi_settings(conn)
 
 
 @router.put("/settings/commission")

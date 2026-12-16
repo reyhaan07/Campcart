@@ -26,26 +26,15 @@ https://console.cloud.google.com/auth/audience. Make sure the **CampCart** proje
 5. Upload that secret file to Expo: https://expo.dev/accounts/reyhaanss-team/projects/campcart/credentials → **Android** → `app.campcart.mobile` → **FCM V1 service account key** → **Add** → upload.
 6. Then the app config needs wiring to `google-services.json` and a new APK build. Ask Claude to do this.
 
-## 5. Turn on online payments (Razorpay test mode, no PAN needed)
-1. Sign up or log in at https://dashboard.razorpay.com. Make sure the toggle at the top says **Test Mode**.
-2. Go to **Account & Settings → API Keys → Generate Test Key**. You get a **Key ID** (`rzp_test_…`) and a **Key Secret**. The secret is shown only once. **Don't paste it in chat.**
-3. Go to **Accounts & Settings → Webhooks → + Add New Webhook**:
-   - Webhook URL: `https://campcart-api.onrender.com/api/v1/payments/razorpay/webhook`
-   - Secret: type a long random password and keep it for step 4.
-   - Active events: `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`
-   - Click **Create Webhook**.
-4. In Render, go to https://dashboard.render.com → **campcart-api** → **Environment** → **Add Environment Variable**, and add:
-   - `PAYMENT_PROVIDER` = `razorpay`
-   - `RAZORPAY_KEY_ID` = your `rzp_test_…` key ID
-   - `RAZORPAY_KEY_SECRET` = your key secret
-   - `RAZORPAY_WEBHOOK_SECRET` = the webhook secret from step 3
-   - `PUBLIC_API_URL` = `https://campcart-api.onrender.com`
-
-   Then click **Save, rebuild and deploy**.
-5. Test it: in the app, Checkout → **Pay online now** → Place order → Pay.
-   - **UPI:** enter `success@razorpay` (or `failure@razorpay` to test a failure).
-   - **Card:** use one of Razorpay's test cards, listed at https://razorpay.com/docs/payments/payments/test-card-details/.
-6. **Going live (later):** complete Razorpay KYC (PAN, bank account), generate **Live** keys, create the same webhook in Live mode, and replace the three secrets in Render. No code changes are needed.
+## 5. Turn on UPI payments to CampCart
+1. Open https://campcart-admin.vercel.app/settings.
+2. Under **CampCart UPI**, enter the UPI ID buyers should pay (e.g. `yourname@okaxis`) and the name to show. Click **Save UPI**.
+   - Tip: a UPI ID from a business/merchant account handles many small payments better than a personal one.
+3. Checkout now offers **Pay CampCart by UPI** besides **Cash at pickup**.
+4. Day to day:
+   - **Finance → UPI to check:** match each UTR and amount in your bank app, then Approve or Reject.
+   - **Finance → Seller balances:** pay sellers their UPI share and collect commission on cash sales, then record each transfer.
+   - The bell (top right) shows everything that happens, with an unread count.
 
 ## 6. Optional, when you have real users
 - **Render** → `campcart-api` → upgrade from the free plan. This removes the 30–60 s wake-up after 15 minutes idle.

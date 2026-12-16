@@ -45,14 +45,37 @@ class CheckoutRequest(Strict):
     contact_name: str = Field(min_length=2, max_length=120)
     contact_phone: str = Field(pattern=PHONE)
     buyer_note: str | None = Field(None, max_length=500)
-    payment_method: Literal["pay_on_collection", "online"] = "pay_on_collection"
+    # pay_on_collection = cash to the seller at pickup; admin_upi = pay CampCart's UPI after the seller accepts
+    payment_method: Literal["pay_on_collection", "admin_upi"] = "pay_on_collection"
     # "Buy now": checkout these items instead of the cart.
     items: list[CheckoutItem] | None = Field(None, min_length=1, max_length=20)
 
 
-class PayRequest(Strict):
-    # Where the payment page sends the buyer afterwards; only app links are accepted (checked server-side).
-    return_url: str | None = Field(None, max_length=300)
+class UpiPaymentIn(Strict):
+    utr: str = Field(pattern=r"^[0-9]{12}$")          # 12-digit UPI reference number from the buyer's app
+    proof_path: str | None = Field(None, max_length=300)  # optional screenshot in the payment-proofs bucket
+
+
+class PaymentReview(Strict):
+    action: Literal["approve", "reject"]
+    reason: str | None = Field(None, max_length=500)
+
+
+class RefundSent(Strict):
+    reference: str = Field(min_length=4, max_length=100)
+
+
+class SettlementIn(Strict):
+    direction: Literal["to_seller", "from_seller"]
+    amount_paise: int = Field(gt=0, le=10_000_000)
+    method: Literal["upi", "cash", "bank"]
+    reference: str | None = Field(None, max_length=100)
+    note: str | None = Field(None, max_length=500)
+
+
+class UpiSettingsIn(Strict):
+    upi_id: str = Field(max_length=320)   # empty string turns UPI payments off
+    payee_name: str = Field(min_length=2, max_length=60)
 
 
 class CancelRequest(Strict):

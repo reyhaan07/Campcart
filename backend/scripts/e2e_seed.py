@@ -20,7 +20,8 @@ if "supabase.co" in URL or "pooler.supabase" in URL:
     sys.exit("Refusing to seed a Supabase database")
 
 FILES = ["supabase/tests/supabase_stub.sql", "supabase/migrations/20261215000100_core_schema.sql",
-         "supabase/migrations/20261215000200_rls_policies.sql", "supabase/migrations/20261215000400_rls_hardening.sql"]
+         "supabase/migrations/20261215000200_rls_policies.sql", "supabase/migrations/20261215000400_rls_hardening.sql",
+         "supabase/migrations/20261216000100_admin_upi_flow.sql"]
 
 with psycopg.connect(ADMIN_URL, autocommit=True) as c:
     c.execute(f"drop database if exists {DB} with (force)")
@@ -66,5 +67,25 @@ with psycopg.connect(URL, autocommit=True) as c:
     c.execute("insert into order_status_history (order_id, to_status, actor_id, note) values (%s, 'pending', %s, 'Order placed')", (order, buyer))
     number = c.execute("select order_number from orders where id = %s", (order,)).fetchone()[0]
 
+    # A UPI order the seller accepted, with the buyer's payment waiting for an admin to check.
+    c.execute("update platform_settings set value = '\"campcart-e2e@okaxis\"'::jsonb where key = 'admin_upi_id'")
+    upi_order = c.execute("""insert into orders (checkout_id, idempotency_key, buyer_id, seller_id, payment_method, status, subtotal_paise,
+                             commission_rate_bps, commission_paise, seller_earning_paise, total_paise, contact_name, contact_phone,
+                             pickup_location, confirmed_at)
+                             values (gen_random_uuid(), 'e2e-order-2', %s, %s, 'admin_upi', 'confirmed', 50000, 500, 2500, 47500, 50000,
+                                     '[E2E] Buyer', '9876543210', 'Main gate', now()) returning id::text""", (buyer, seller)).fetchone()[0]
+    c.execute("""insert into order_items (order_id, product_id, product_name, unit_price_paise, quantity, line_total_paise)
+                 values (%s, %s, '[E2E] Live Calculator', 50000, 1, 50000)""", (upi_order, live))
+    c.execute("update products set stock = stock - 1 where id = %s", (live,))
+    c.execute("""insert into order_status_history (order_id, from_status, to_status, actor_id, note)
+                 values (%s, null, 'pending', %s, 'Order placed'), (%s, 'pending', 'confirmed', %s, null)""", (upi_order, buyer, upi_order, seller))
+    c.execute("""insert into payments (order_id, provider, provider_payment_id, amount_paise, status, recorded_by)
+                 values (%s, 'admin_upi', '123456789012', 50000, 'pending', %s)""", (upi_order, buyer))
+    upi_number = c.execute("select order_number from orders where id = %s", (upi_order,)).fetchone()[0]
+    c.execute("""insert into notifications (user_id, type, title, body, data)
+                 values (%s, 'upi_payment_submitted', %s, '₹500 · UTR 123456789012', jsonb_build_object('order_id', %s::text))""",
+              (admin, f"Check UPI payment for {upi_number}", upi_order))
+
 print(json.dumps({"admin": admin, "buyer": buyer, "seller": seller, "applicant": applicant, "category": cat,
-                  "live_product": live, "pending_product": pending, "order": order, "order_number": number}))
+                  "live_product": live, "pending_product": pending, "order": order, "order_number": number,
+                  "upi_order": upi_order, "upi_order_number": upi_number}))

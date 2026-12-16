@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { cx } from "../components/ui";
+import NotificationBell from "../components/NotificationBell";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: Gauge, end: true },
@@ -69,9 +70,10 @@ export default function AdminLayout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
-          <button onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
-          <span className="font-semibold">CampCart Admin</span>
+        <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 lg:px-8">
+          <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
+          <span className="font-semibold lg:hidden">CampCart Admin</span>
+          <div className="ml-auto"><NotificationBell /></div>
         </header>
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"><Outlet /></div>

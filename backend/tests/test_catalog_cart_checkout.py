@@ -156,11 +156,15 @@ def test_checkout_own_product_and_empty_cart(make_seller, make_product):
     assert s.post("/api/v1/orders/checkout", json=checkout_body()).status_code == 400
 
 
-def test_online_payment_is_refused_until_configured(make_user, make_seller, make_product):
+def test_upi_payment_is_refused_until_configured(make_user, make_seller, make_product, client):
     s, b = make_seller(), make_user()
     pid = make_product(s)
-    r = b.post("/api/v1/orders/checkout", json=checkout_body(payment_method="online", items=[{"product_id": pid, "quantity": 1}]))
-    assert r.status_code == 503 and r.json()["error"]["code"] == "payments_not_configured"
+    sql("update platform_settings set value = '\"\"'::jsonb where key = 'admin_upi_id'")
+    assert client.get("/api/v1/catalog/payment-options").json() == {"cash": True, "admin_upi": False}
+    r = b.post("/api/v1/orders/checkout", json=checkout_body(payment_method="admin_upi", items=[{"product_id": pid, "quantity": 1}]))
+    assert r.status_code == 409 and r.json()["error"]["code"] == "upi_not_configured"
+    # The old gateway option no longer exists.
+    assert b.post("/api/v1/orders/checkout", json=checkout_body(payment_method="online", items=[{"product_id": pid, "quantity": 1}])).status_code == 422
     assert sql("select stock from products where id = %s", pid)[0][0] == 5
 
 

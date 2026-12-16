@@ -85,27 +85,25 @@ def _complete(s, oid):
     return s.post(f"/api/v1/seller/orders/{oid}/complete", json={"payment_received": True})
 
 
-def test_earnings_and_payouts(placed, admin):
+def test_cash_sale_creates_commission_owed_and_admin_settles_it(placed, admin):
     s, b, _, oid = placed
     summary = s.get("/api/v1/seller/earnings").json()["summary"]
-    assert summary["pending_earnings_paise"] == 19000 and summary["available_for_payout_paise"] == 0
-    assert s.post("/api/v1/seller/payouts", json={"amount_paise": 100}).status_code == 400
+    assert summary["pending_earnings_paise"] == 19000 and summary["balance"]["balance_paise"] == 0
+    assert s.post("/api/v1/seller/payouts", json={"amount_paise": 100}).status_code in (404, 405)  # payout requests are gone
 
-    _complete(s, oid)
-    summary = s.get("/api/v1/seller/earnings").json()["summary"]
-    assert summary == {**summary, "gross_sales_paise": 20000, "commission_paise": 1000, "net_earnings_paise": 19000,
-                       "available_for_payout_paise": 19000}
-    assert s.post("/api/v1/seller/payouts", json={"amount_paise": 19001}).status_code == 400
-    payout = s.post("/api/v1/seller/payouts", json={"amount_paise": 15000}).json()
-    assert s.get("/api/v1/seller/earnings").json()["summary"]["available_for_payout_paise"] == 4000
+    _complete(s, oid)  # cash order of ₹200 at 5%: the seller holds ₹200 and owes ₹10
+    bal = s.get("/api/v1/seller/earnings").json()["summary"]["balance"]
+    assert (bal["cash_commission_paise"], bal["balance_paise"], bal["owed_by_seller_paise"]) == (1000, -1000, 1000)
+    assert any(n["type"] == "cash_reported" and "owes ₹10" in n["body"] for n in admin.get("/api/v1/notifications").json()["items"])
 
-    pid = payout["id"]
-    assert admin.patch(f"/api/v1/admin/finance/payouts/{pid}", json={"status": "paid"}).status_code == 422  # needs reference
-    assert admin.patch(f"/api/v1/admin/finance/payouts/{pid}", json={"status": "paid", "reference": "UPI123456"}).status_code == 200
-    assert admin.patch(f"/api/v1/admin/finance/payouts/{pid}", json={"status": "failed"}).status_code == 409
-    summary = s.get("/api/v1/seller/earnings").json()["summary"]
-    assert summary["completed_payouts_paise"] == 15000 and summary["available_for_payout_paise"] == 4000
-    assert sql("select count(*) from admin_activity_logs where action = 'payout_paid' and entity_id = %s", pid)[0][0] == 1
+    r = admin.post(f"/api/v1/admin/sellers/{s.id}/settlements",
+                   json={"direction": "from_seller", "amount_paise": 1000, "method": "upi", "reference": "412345678901"})
+    assert r.status_code == 201 and r.json()["balance_paise"] == 0
+    e = s.get("/api/v1/seller/earnings").json()
+    assert e["summary"]["balance"]["balance_paise"] == 0 and e["settlements"][0]["reference"] == "412345678901"
+    assert sql("select count(*) from admin_activity_logs where action = 'settlement_recorded' and entity_id = %s", s.id)[0][0] == 1
+    assert s.post(f"/api/v1/admin/sellers/{s.id}/settlements",
+                  json={"direction": "to_seller", "amount_paise": 1, "method": "upi"}).status_code == 403  # sellers can't record
 
 
 def test_seller_cannot_edit_own_earnings(make_seller):
