@@ -29,8 +29,11 @@ export default function Login() {
   const win = useWindowDimensions();
   const colWidth = Math.min(win.width, 560);
   const compact = win.height < 760;
-  const logoSize = Math.min(colWidth * 0.36, compact ? 112 : 150);
-  const wordSize = Math.min(colWidth * 0.135, compact ? 44 : 56);
+  const logoSize = Math.min(colWidth * 0.3, compact ? 92 : 120);
+  const wordSize = Math.min(colWidth * 0.12, compact ? 40 : 50);
+  // The globe turns in the gap between the brand block and the sign-in buttons.
+  const [gap, setGap] = useState<{ y: number; h: number } | null>(null);
+  const globeSize = gap ? Math.min(colWidth * 1.02, gap.h * 1.34) : 0;
 
   const google = async () => {
     setGoogleBusy(true);
@@ -64,7 +67,7 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: BG }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
-      <SpaceScene horizon={compact ? 0.42 : 0.45} />
+      <SpaceScene centerY={gap ? gap.y + gap.h / 2 : win.height * 0.48} size={globeSize || colWidth * 0.8} dim={gap ? 1 : 0} />
       <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, minHeight: win.height, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: "center", paddingTop: compact ? 28 : 56 }}>
           <CampCartLogo size={logoSize} />
@@ -86,8 +89,9 @@ export default function Login() {
           </View>
         </View>
 
-        {/* the planet turns behind this gap */}
-        <View style={{ flexGrow: 1, minHeight: win.height * (compact ? 0.1 : 0.16) }} />
+        {/* the globe turns behind this gap */}
+        <View style={{ flexGrow: 1, minHeight: win.height * (compact ? 0.24 : 0.27) }}
+          onLayout={(e) => { const { y, height: h } = e.nativeEvent.layout; setGap((g) => (g && g.y === y && g.h === h ? g : { y, h })); }} />
 
         <View style={st.body}>
           <Text style={[st.welcome, f("Poppins_600SemiBold")]}>

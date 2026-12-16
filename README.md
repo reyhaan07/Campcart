@@ -21,7 +21,7 @@ A campus marketplace: students buy and sell books, calculators, notes and gear, 
 | Admin portal | **https://campcart-admin.vercel.app** | Admin accounts only (Google sign-in) |
 | API | https://campcart-api.onrender.com ([health check](https://campcart-api.onrender.com/health)) | Free plan: the first request after 15 idle minutes takes about a minute |
 
-Earth imagery in the app background: NASA Visible Earth (Blue Marble and Black Marble), public domain.
+Globe coastlines in the app background: sampled from NASA Visible Earth (Blue Marble land mask), public domain.
 
 ## Quick start
 
