@@ -5,6 +5,8 @@ import { supabase } from "./supabase";
 // Closes the in-app browser tab on web when the redirect comes back (no-op on iOS/Android).
 WebBrowser.maybeCompleteAuthSession();
 
+const codeExchanges = new Map<string, Promise<void>>();
+
 /** Turns a redirect URL from Supabase into a session.
  *  PKCE flow: `?code=…` is exchanged for a session (tokens never travel in the URL).
  *  Older/implicit links: `#access_token=…&refresh_token=…` are set directly. */
@@ -17,9 +19,14 @@ export async function completeAuthFromUrl(url: string): Promise<void> {
 
   const code = query.get("code");
   if (code) {
-    const { error: e } = await supabase.auth.exchangeCodeForSession(code);
-    if (e) throw new Error(e.message);
-    return;
+    // On Android the same redirect reaches us twice: as the result of the in-app browser session and
+    // as a deep link that opens /auth/callback. A code can only be exchanged once, so share one exchange.
+    let pending = codeExchanges.get(code);
+    if (!pending) {
+      pending = supabase.auth.exchangeCodeForSession(code).then(({ error: e }) => { if (e) throw new Error(e.message); });
+      codeExchanges.set(code, pending);
+    }
+    return pending;
   }
   const access_token = hash.get("access_token");
   const refresh_token = hash.get("refresh_token");
