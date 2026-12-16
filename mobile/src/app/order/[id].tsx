@@ -68,14 +68,14 @@ export default function OrderScreen() {
             {o.items.map((i) => (
               <Pressable key={i.product_id} onPress={() => router.push({ pathname: "/product/[id]", params: { id: i.product_id } })}
                 style={{ flexDirection: "row", gap: S.md, alignItems: "center", paddingVertical: 6 }}>
-                <View style={{ width: 48, height: 48, borderRadius: R.sm, overflow: "hidden", backgroundColor: "#F1F5F9" }}>
+                <View style={{ width: 48, height: 48, borderRadius: R.sm, overflow: "hidden", backgroundColor: C.surface }}>
                   {i.image_url && <Image source={{ uri: i.image_url }} style={{ flex: 1 }} />}
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={2} style={{ fontWeight: "500" }}>{i.product_name}</Text>
+                  <Text numberOfLines={2} style={{ color: C.text, fontWeight: "500" }}>{i.product_name}</Text>
                   <Muted>{money(i.unit_price_paise)} × {i.quantity}</Muted>
                 </View>
-                <Text style={{ fontWeight: "600" }}>{money(i.line_total_paise)}</Text>
+                <Text style={{ color: C.text, fontWeight: "600" }}>{money(i.line_total_paise)}</Text>
               </Pressable>
             ))}
             <View style={{ height: 1, backgroundColor: C.border, marginVertical: S.sm }} />
@@ -97,7 +97,7 @@ export default function OrderScreen() {
                 ? <Muted key={i.product_id}>✓ You reviewed {i.product_name}</Muted>
                 : reviewing === i.product_id ? (
                   <Card key={i.product_id}>
-                    <Text style={{ fontWeight: "600", marginBottom: S.sm }}>{i.product_name}</Text>
+                    <Text style={{ color: C.text, fontWeight: "600", marginBottom: S.sm }}>{i.product_name}</Text>
                     <Stars value={rating} onChange={setRating} />
                     <Input label="Comment (optional)" value={comment} onChangeText={setComment} multiline maxLength={1000} style={{ marginTop: S.sm }} />
                     <Button title="Submit review" busy={act.busy} onPress={async () => {

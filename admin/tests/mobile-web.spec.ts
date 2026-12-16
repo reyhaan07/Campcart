@@ -11,8 +11,8 @@ test("buyer screens", async ({ page }) => {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: "/tmp/mshots/1-login.png" });
   await page.getByText("Continue with email", { exact: true }).click();
-  await page.getByLabel("Email").fill("buyer@e2e.test");
-  await page.getByLabel("Password").fill("correct-horse");
+  await page.getByLabel("Email", { exact: true }).fill("buyer@e2e.test");
+  await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByText("Log in", { exact: true }).click();
   await page.waitForTimeout(2500);
   await page.screenshot({ path: "/tmp/mshots/2-home.png" });

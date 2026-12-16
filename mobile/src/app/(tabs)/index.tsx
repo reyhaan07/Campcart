@@ -6,7 +6,7 @@ import { useApi } from "@/hooks/useApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProductCard } from "@/components/ProductCard";
 import { Chip, Empty, H2, Load, Muted, Screen } from "@/components/ui";
-import { C, R, S } from "@/components/theme";
+import { C, F, R, S } from "@/components/theme";
 import type { Category, ProductCard as P } from "@/types";
 
 interface Home { featured: P[]; recent: P[]; popular: P[]; offers: P[]; recommended: P[]; categories: Category[] }
@@ -30,15 +30,15 @@ export default function HomeScreen() {
 
   return (
     <Screen refreshing={state.refreshing} onRefresh={state.refresh}>
-      <Text style={{ fontSize: 22, fontWeight: "700", color: C.text }}>Hi{me?.full_name ? `, ${me.full_name.split(" ")[0]}` : ""} 👋</Text>
+      <Text style={{ fontSize: 24, fontFamily: F.semibold, color: C.text }}>Hi{me?.full_name ? `, ${me.full_name.split(" ")[0]}` : ""} 👋</Text>
       <Muted>What do you need on campus today?</Muted>
       <View style={{ flexDirection: "row", gap: S.sm, marginTop: S.md }}>
         <Pressable accessibilityRole="search" onPress={() => router.push("/browse")}
-          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: S.sm, backgroundColor: "#fff", borderRadius: R.md, borderWidth: 1, borderColor: C.border, padding: S.md }}>
-          <Ionicons name="search" size={18} color={C.muted} /><Text style={{ color: C.muted }}>Search books, calculators, notes…</Text>
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: S.sm, backgroundColor: "rgba(236,234,255,0.92)", borderRadius: R.lg, borderWidth: 1, borderColor: "rgba(255,255,255,0.6)", padding: S.md, boxShadow: "0 0 18px rgba(124,92,255,0.25)" }}>
+          <Ionicons name="search" size={18} color="#B8860B" /><Text style={{ color: "#5B5785", fontFamily: F.regular }}>Search books, calculators, notes…</Text>
         </Pressable>
-        <Pressable accessibilityLabel="Wishlist" onPress={() => router.push("/wishlist")} style={{ backgroundColor: "#fff", borderRadius: R.md, borderWidth: 1, borderColor: C.border, padding: S.md }}>
-          <Ionicons name="heart-outline" size={20} color={C.text} />
+        <Pressable accessibilityLabel="Wishlist" onPress={() => router.push("/wishlist")} style={{ backgroundColor: "rgba(236,234,255,0.92)", borderRadius: R.lg, borderWidth: 1, borderColor: C.brand, padding: S.md, boxShadow: "0 0 14px rgba(255,194,26,0.35)" }}>
+          <Ionicons name="heart-outline" size={20} color="#6D4AFF" />
         </Pressable>
       </View>
       <Load state={state}>

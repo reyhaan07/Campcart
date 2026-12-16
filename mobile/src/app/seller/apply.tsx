@@ -65,7 +65,7 @@ export default function Apply() {
       <H2>College ID card</H2>
       <Muted>Only CampCart admins can see this photo. It’s used once to verify you.</Muted>
       <Pressable onPress={pickId} accessibilityRole="button" accessibilityLabel="Upload college ID photo"
-        style={{ marginVertical: S.md, height: 160, borderRadius: R.lg, borderWidth: 1, borderStyle: "dashed", borderColor: C.border, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: "#fff" }}>
+        style={{ marginVertical: S.md, height: 160, borderRadius: R.lg, borderWidth: 1, borderStyle: "dashed", borderColor: C.border, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: C.card }}>
         {doc ? <Image source={{ uri: doc.uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
           : <View style={{ alignItems: "center" }}><Ionicons name="id-card-outline" size={36} color={C.muted} /><Text style={{ color: C.brand, fontWeight: "600", marginTop: 6 }}>{act.busy ? "Uploading…" : "Add photo"}</Text></View>}
       </Pressable>

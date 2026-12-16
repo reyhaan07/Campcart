@@ -10,8 +10,8 @@ export function ProductCard({ p, width }: { p: P; width?: number }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.store_name}`}
       onPress={() => router.push({ pathname: "/product/[id]", params: { id: p.id } })}
-      style={({ pressed }) => [{ width, backgroundColor: "#fff", borderRadius: R.lg, overflow: "hidden", borderWidth: 0.5, borderColor: C.border, opacity: pressed ? 0.9 : 1 }]}>
-      <View style={{ aspectRatio: 1, backgroundColor: "#F1F5F9" }}>
+      style={({ pressed }) => [{ width, backgroundColor: C.card, borderRadius: R.lg, overflow: "hidden", borderWidth: 1, borderColor: C.border, opacity: pressed ? 0.9 : 1 }]}>
+      <View style={{ aspectRatio: 1, backgroundColor: C.surface }}>
         {p.image_url && <Image source={{ uri: p.image_url }} style={{ flex: 1 }} contentFit="cover" transition={150} />}
         {!p.in_stock && (
           <View style={{ position: "absolute", left: 8, top: 8, backgroundColor: "rgba(15,23,42,0.75)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
@@ -19,8 +19,8 @@ export function ProductCard({ p, width }: { p: P; width?: number }) {
           </View>
         )}
         {p.discount_price_paise ? (
-          <View style={{ position: "absolute", right: 8, top: 8, backgroundColor: C.danger, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-            <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700" }}>-{Math.round(100 - (p.discount_price_paise / p.price_paise) * 100)}%</Text>
+          <View style={{ position: "absolute", right: 8, top: 8, backgroundColor: C.brand, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+            <Text style={{ color: C.onBrand, fontSize: 11, fontWeight: "700" }}>-{Math.round(100 - (p.discount_price_paise / p.price_paise) * 100)}%</Text>
           </View>
         ) : null}
       </View>

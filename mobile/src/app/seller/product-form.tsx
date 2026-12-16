@@ -120,15 +120,15 @@ export default function ProductForm() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.sm }}>
         {images.map((img, i) => (
           <View key={img.path}>
-            <Image source={{ uri: img.uri }} style={{ width: 92, height: 92, borderRadius: R.md, backgroundColor: "#F1F5F9" }} />
+            <Image source={{ uri: img.uri }} style={{ width: 92, height: 92, borderRadius: R.md, backgroundColor: C.surface }} />
             {i === 0 && <View style={{ position: "absolute", left: 4, bottom: 4, backgroundColor: "rgba(0,0,0,.6)", borderRadius: 4, paddingHorizontal: 4 }}><Text style={{ color: "#fff", fontSize: 10 }}>Cover</Text></View>}
             {editable && <Pressable accessibilityLabel="Remove photo" onPress={() => setImages(images.filter((x) => x.path !== img.path))}
-              style={{ position: "absolute", right: -6, top: -6, backgroundColor: "#fff", borderRadius: 12 }}><Ionicons name="close-circle" size={24} color={C.danger} /></Pressable>}
+              style={{ position: "absolute", right: -6, top: -6, backgroundColor: C.card, borderRadius: 12 }}><Ionicons name="close-circle" size={24} color={C.danger} /></Pressable>}
           </View>
         ))}
         {editable && images.length < 6 && (
           <Pressable onPress={addPhotos} disabled={uploading} accessibilityLabel="Add photos"
-            style={{ width: 92, height: 92, borderRadius: R.md, borderWidth: 1, borderStyle: "dashed", borderColor: C.border, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" }}>
+            style={{ width: 92, height: 92, borderRadius: R.md, borderWidth: 1, borderStyle: "dashed", borderColor: C.border, alignItems: "center", justifyContent: "center", backgroundColor: C.card }}>
             <Ionicons name={uploading ? "cloud-upload-outline" : "camera-outline"} size={26} color={C.muted} />
             <Text style={{ fontSize: 12, color: C.muted }}>{uploading ? "Uploading…" : "Add"}</Text>
           </Pressable>
@@ -138,7 +138,7 @@ export default function ProductForm() {
       <H2>Details</H2>
       <Input label="Name" value={name} onChangeText={setName} editable={editable} maxLength={120} />
       <Input label="Description" value={description} onChangeText={setDescription} editable={editable} multiline maxLength={4000} hint="Condition, edition, what's included…" />
-      <Text style={{ fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Category</Text>
+      <Text style={{ color: C.text, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Category</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: S.sm, marginBottom: S.md }}>
         {cats.map((c) => <Chip key={c.id} label={c.name} active={category === c.id} onPress={() => editable && setCategory(c.id)} />)}
         {!cats.length && <Muted>No categories yet. An admin needs to create them first.</Muted>}
@@ -173,7 +173,7 @@ export default function ProductForm() {
           <Card>
             {product.history.map((h, i) => (
               <View key={i} style={{ paddingVertical: 4 }}>
-                <Text>{label(h.to_status)}{h.reason ? ` — ${h.reason}` : ""}</Text>
+                <Text style={{ color: C.text }}>{label(h.to_status)}{h.reason ? ` — ${h.reason}` : ""}</Text>
                 <Muted>{when(h.created_at)}</Muted>
               </View>
             ))}

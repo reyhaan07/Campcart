@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { FlatList, ScrollView, View } from "react-native";
+import { FlatList, ScrollView } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { api } from "@/services/api";
 import { useApi } from "@/hooks/useApi";
-import { Chip, Empty, ErrorView, Loading } from "@/components/ui";
+import { Chip, Empty, ErrorView, Loading, Backdrop } from "@/components/ui";
 import { OrderRow } from "@/components/OrderRow";
-import { C, S } from "@/components/theme";
+import { S } from "@/components/theme";
 import type { OrderSummary, Paged } from "@/types";
 
 const FILTERS = [["", "All"], ["pending", "New"], ["confirmed", "To prepare"], ["ready_for_collection", "Ready"], ["completed", "Completed"], ["cancelled", "Cancelled"]] as const;
@@ -15,7 +15,7 @@ export default function SellerOrders() {
   const [status, setStatus] = useState(params.status ?? "");
   const state = useApi(() => api.get<Paged<OrderSummary>>("/seller/orders", { status: status || undefined, page_size: 50 }), [status]);
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <Backdrop>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: S.sm, padding: S.lg, paddingBottom: S.sm }}>
         {FILTERS.map(([k, l]) => <Chip key={k} label={l} active={status === k} onPress={() => setStatus(k)} />)}
       </ScrollView>
@@ -25,6 +25,6 @@ export default function SellerOrders() {
           renderItem={({ item }) => <OrderRow o={item} showEarning onPress={() => router.push({ pathname: "/seller/order/[id]", params: { id: item.id } })} />}
           ListEmptyComponent={<Empty icon="receipt-outline" title="No orders here" />} />
       )}
-    </View>
+    </Backdrop>
   );
 }

@@ -29,14 +29,14 @@ export default function ComplaintScreen() {
             </View>
             <Muted>{label(c.type)}{c.order_number ? ` · ${c.order_number}` : ""} · {when(c.created_at)}</Muted>
             <Card style={{ marginTop: S.md }}>
-              <Text style={{ fontWeight: "700", marginBottom: 4 }}>{c.subject}</Text>
+              <Text style={{ color: C.text, fontWeight: "700", marginBottom: 4 }}>{c.subject}</Text>
               <Body>{c.description}</Body>
               {c.evidence_count > 0 && <Muted style={{ marginTop: S.sm }}>{c.evidence_count} photo(s) attached</Muted>}
             </Card>
             {c.resolution && <Notice tone={c.status === "resolved" ? "good" : "warn"}>Outcome: {c.resolution}</Notice>}
             <H2>Messages</H2>
             {c.messages.length ? c.messages.map((m, i) => (
-              <View key={i} style={{ alignSelf: m.mine ? "flex-end" : "flex-start", maxWidth: "85%", backgroundColor: m.mine ? C.brandSoft : "#fff", borderRadius: 12, padding: S.md, marginBottom: S.sm, borderWidth: m.mine ? 0 : 0.5, borderColor: C.border }}>
+              <View key={i} style={{ alignSelf: m.mine ? "flex-end" : "flex-start", maxWidth: "85%", backgroundColor: m.mine ? C.brandSoft : C.card, borderRadius: 12, padding: S.md, marginBottom: S.sm, borderWidth: 1, borderColor: m.mine ? "rgba(255,194,26,0.35)" : C.border }}>
                 <Body>{m.note}</Body>
                 <Muted style={{ marginTop: 2 }}>{m.mine ? "You" : "CampCart"} · {when(m.created_at)}</Muted>
               </View>

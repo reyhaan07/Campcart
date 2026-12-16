@@ -4,20 +4,25 @@ import { Platform, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { configError } from "@/lib/supabase";
+import { useFonts, Poppins_400Regular, Poppins_400Regular_Italic, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from "@expo-google-fonts/poppins";
 import { C } from "@/components/theme";
+import { stackOptions } from "@/components/nav";
 
 export default function RootLayout() {
+  // The theme's text styles use Poppins; wait for it (bundled, loads in a moment) so nothing flashes in a fallback font.
+  const [fontsLoaded, fontError] = useFonts({ Poppins_400Regular, Poppins_400Regular_Italic, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold });
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (configError) {
     return <View style={{ flex: 1, justifyContent: "center", padding: 24 }}><Text>App is not configured: {configError}</Text></View>;
   }
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         {/* In a desktop browser, keep the phone-shaped layout centred instead of stretching it. */}
-        <View style={Platform.OS === "web" ? { flex: 1, backgroundColor: "#0B1020" } : { flex: 1 }}>
-        <View style={Platform.OS === "web" ? { flex: 1, width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: C.bg, boxShadow: "0 0 32px rgba(0,0,0,0.45)" } : { flex: 1 }}>
-        <Stack screenOptions={{ headerTintColor: C.brand, headerTitleStyle: { color: C.text }, headerBackButtonDisplayMode: "minimal", contentStyle: { backgroundColor: C.bg } }}>
+        <View style={Platform.OS === "web" ? { flex: 1, backgroundColor: "#03030A" } : { flex: 1 }}>
+        <View style={Platform.OS === "web" ? { flex: 1, width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: C.bg, boxShadow: "0 0 40px rgba(124,92,255,0.18)" } : { flex: 1 }}>
+        <Stack screenOptions={stackOptions}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: "" }} />

@@ -30,8 +30,8 @@ export function OrderTimeline({ o }: { o: OrderDetail }) {
         return (
           <View key={s} style={{ flexDirection: "row", gap: S.md }}>
             <View style={{ alignItems: "center" }}>
-              <Ionicons name={done ? "checkmark-circle" : "ellipse-outline"} size={22} color={done ? C.brand : "#CBD5E1"} />
-              {i < ORDER_STEPS.length - 1 && <View style={{ width: 2, flex: 1, minHeight: 22, backgroundColor: i < current ? C.brand : "#E2E8F0" }} />}
+              <Ionicons name={done ? "checkmark-circle" : "ellipse-outline"} size={22} color={done ? C.brand : C.faint} />
+              {i < ORDER_STEPS.length - 1 && <View style={{ width: 2, flex: 1, minHeight: 22, backgroundColor: i < current ? C.brand : C.border }} />}
             </View>
             <View style={{ flex: 1, paddingBottom: S.md }}>
               <Text style={{ fontWeight: done ? "700" : "500", color: done ? C.text : C.muted }}>{ORDER_LABEL[s]}</Text>

@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 import { Body, H2, Muted, Screen } from "@/components/ui";
-import { S } from "@/components/theme";
+import { C, S } from "@/components/theme";
 
 type Section = { h: string; p: string[] };
 
@@ -66,7 +66,7 @@ export default function Legal() {
           <H2>{s.h}</H2>
           {s.p.map((p) => (
             <View key={p} style={{ flexDirection: "row", marginTop: S.sm }}>
-              <Text style={{ width: 14 }}>•</Text>
+              <Text style={{ color: C.text, width: 14 }}>•</Text>
               <Body style={{ flex: 1 }}>{p}</Body>
             </View>
           ))}
