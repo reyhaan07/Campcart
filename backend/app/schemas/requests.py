@@ -50,6 +50,11 @@ class CheckoutRequest(Strict):
     items: list[CheckoutItem] | None = Field(None, min_length=1, max_length=20)
 
 
+class PayRequest(Strict):
+    # Where the payment page sends the buyer afterwards; only app links are accepted (checked server-side).
+    return_url: str | None = Field(None, max_length=300)
+
+
 class CancelRequest(Strict):
     reason: str = Field(min_length=3, max_length=500)
 

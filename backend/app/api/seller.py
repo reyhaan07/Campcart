@@ -330,6 +330,8 @@ def delete_draft(product_id: UUID, user: CurrentUser = Depends(require_seller), 
 def seller_orders(status: Literal["pending", "confirmed", "ready_for_collection", "completed", "cancelled"] | None = None,
                   q: str | None = None, pg: Page = Depends(page_params),
                   user: CurrentUser = Depends(require_seller), conn: Connection = Depends(get_db)):
+    from app.services.payments import expire_unpaid_orders
+    expire_unpaid_orders(conn)
     where, params = ["o.seller_id = cast(:s as uuid)"], {"s": user.id}
     if status:
         where.append("o.status = cast(:st as order_status)"); params["st"] = status

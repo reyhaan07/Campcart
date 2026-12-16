@@ -48,7 +48,13 @@ export default function SellerOrder() {
 
             <InlineError message={act.error} />
 
-            {can("confirmed") && !cancelMode && (
+            {o.payment_method === "online" && o.payment_status === "pending" && o.status === "pending" && (
+              <Notice tone="info">Waiting for the buyer to pay online. You can accept the order once it’s paid. Unpaid orders are cancelled automatically after 30 minutes.</Notice>
+            )}
+            {o.payment_method === "online" && o.payment_status === "paid" && o.status !== "completed" && <Notice tone="good">Paid online. Don’t collect money at pickup.</Notice>}
+            {o.payment_status === "refunded" && <Notice tone="info">The buyer’s online payment was refunded.</Notice>}
+
+            {can("confirmed") && !cancelMode && !(o.payment_method === "online" && o.payment_status !== "paid") && (
               <View style={{ gap: S.sm, marginTop: S.md }}>
                 <Button title="Accept order" busy={act.busy} onPress={() => run("accept")} />
                 <Button variant="danger" title="Reject order" onPress={() => setCancelMode(true)} />
@@ -62,9 +68,11 @@ export default function SellerOrder() {
             )}
             {can("completed") && !cancelMode && (
               <Card style={{ marginTop: S.md }}>
-                <Text style={{ fontWeight: "700", marginBottom: 4 }}>Hand over & collect payment</Text>
-                <Notice tone="info">Collect {money(o.total_paise)} from {o.contact_name} before confirming.</Notice>
-                <Checkbox checked={paid} onChange={setPaid}>I handed over the item and received {money(o.total_paise)}.</Checkbox>
+                <Text style={{ fontWeight: "700", marginBottom: 4 }}>{o.payment_method === "online" ? "Hand over" : "Hand over & collect payment"}</Text>
+                {o.payment_method === "online"
+                  ? <Notice tone="good">Already paid online. Just hand the items to {o.contact_name}.</Notice>
+                  : <Notice tone="info">Collect {money(o.total_paise)} from {o.contact_name} before confirming.</Notice>}
+                <Checkbox checked={paid} onChange={setPaid}>{o.payment_method === "online" ? "I handed over the items." : `I handed over the item and received ${money(o.total_paise)}.`}</Checkbox>
                 <Button title="Complete order" busy={act.busy} disabled={!paid} onPress={() =>
                   Alert.alert("Complete this order?", "This records the payment and can't be undone.", [{ text: "Cancel" }, { text: "Complete", onPress: () => run("complete", { payment_received: true }) }])} />
                 <Button variant="danger" title="Buyer didn't show up — cancel" onPress={() => setCancelMode(true)} style={{ marginTop: S.sm }} />

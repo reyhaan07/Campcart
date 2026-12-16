@@ -22,6 +22,18 @@ export default function OrderDetailPage() {
   const { id } = useParams();
   const state = useApi(() => api.get<OrderDetail>(`/admin/orders/${id}`), [id]);
   const [cancelling, setCancelling] = useState(false);
+  const [refunding, setRefunding] = useState(false);
+  const [refundMsg, setRefundMsg] = useState<string | null>(null);
+
+  const refund = async () => {
+    if (!window.confirm("Refund the full online payment to the buyer through Razorpay?")) return;
+    setRefunding(true); setRefundMsg(null);
+    try {
+      const r = await api.post<OrderDetail & { refund_result?: { status: string } | null }>(`/admin/orders/${id}/refund`);
+      state.setData(r);
+      setRefundMsg(r.refund_result?.status === "failed" ? "Razorpay did not accept the refund. Check the Razorpay dashboard, then try again." : "Refund started.");
+    } catch (e) { setRefundMsg((e as Error).message); } finally { setRefunding(false); }
+  };
 
   return (
     <Loadable state={state}>
@@ -29,7 +41,12 @@ export default function OrderDetailPage() {
         <>
           <PageHeader title={<span className="flex items-center gap-3">Order {o.order_number} <Badge status={o.status} /></span>}
             subtitle={`Placed ${date(o.created_at)}`}
-            actions={o.allowed_actions.includes("cancelled") && <Button variant="danger" onClick={() => setCancelling(true)}>Cancel order</Button>} />
+            actions={<>
+              {o.status === "cancelled" && o.payment_method === "online" && o.payment_status === "paid" &&
+                <Button busy={refunding} onClick={refund}>Refund payment</Button>}
+              {o.allowed_actions.includes("cancelled") && <Button variant="danger" onClick={() => setCancelling(true)}>Cancel order</Button>}
+            </>} />
+          {refundMsg && <p role="status" className="mb-4 rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-700">{refundMsg}</p>}
           <div className="grid gap-6 lg:grid-cols-3">
             <Card title="Items" padded={false} className="lg:col-span-2">
               <Table rows={o.items} rowKey={(r) => r.product_id}

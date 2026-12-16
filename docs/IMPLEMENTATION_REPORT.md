@@ -2,7 +2,7 @@
 
 Updated 16 December 2026. This report covers every phase of the master spec. **CampCart is deployed but not production-ready yet.**
 - **Deployed:** the API (Render), the admin portal (Vercel) and the database (Supabase) are live. An Android APK is built.
-- **Not yet done:** online payments are on hold, push notifications need Firebase, and the app hasn't been tested end to end on a phone. Free-tier hosting also sleeps when idle.
+- **Not yet done:** online payments are built but need your Razorpay keys, push notifications need Firebase, and the app hasn't been tested end to end on a phone. Free-tier hosting also sleeps when idle.
 
 ## Status labels
 
@@ -17,7 +17,7 @@ Updated 16 December 2026. This report covers every phase of the master spec. **C
 | Decision | Choice | Reason |
 |---|---|---|
 | Fulfilment | Campus pickup | "CampCart" is a campus marketplace; no addresses or couriers needed. |
-| Payment | Pay on collection; online on hold | Gateways need a PAN for live mode (your instruction: hold payments). |
+| Payment | Pay on collection, plus online through Razorpay (test mode until KYC) | Razorpay test keys need no PAN; live keys after KYC need no code change. Each seller's order is paid separately. |
 | Commission | 5% of subtotal, admin-configurable, snapshotted per order | Default; change in Admin → Settings. |
 | Moderation | Admin approves every seller (college ID) and every product | Spec: "Do not automatically approve sellers". |
 | Buyer + seller apps | One Expo app; seller screens unlock after approval | Students are usually both. |
@@ -27,9 +27,9 @@ Updated 16 December 2026. This report covers every phase of the master spec. **C
 
 | Suite | Result |
 |---|---|
-| Backend pytest (API, rules, security, RLS) | **68 passed, 0 failed** |
+| Backend pytest (API, rules, security, RLS, payments) | **86 passed, 0 failed** |
 | Admin Playwright (real Chrome → real API → seeded DB) | **18 passed, 0 failed** (2 opt-in screenshot specs skipped) |
-| Mobile Jest (logic + screen tests) | **48 passed, 0 failed** |
+| Mobile Jest (logic + screen tests) | **57 passed, 0 failed** |
 | Mobile ESLint / `tsc --noEmit` with typed routes | 0 warnings / 0 errors |
 | Mobile Android APK (EAS Build, `preview`) | built: build `145f2bf3` |
 | Mobile Android production bundle (`expo export`) | built (Hermes bytecode) |
@@ -104,7 +104,9 @@ Updated 16 December 2026. This report covers every phase of the master spec. **C
 | Feature | Status |
 |---|---|
 | Pay on collection recorded as verified payment at completion | VERIFIED BY TEST |
-| Online payments (order creation, signature/webhook verification, refunds, reconciliation) | BLOCKED: on hold by your decision; isolated interface in `services/payments.py`; checkout refuses `online` with 503 |
+| Online payments (Razorpay): server-created orders, hosted checkout, signature + webhook verification, idempotent capture, amount check | VERIFIED BY TEST (18 backend tests with the Razorpay API mocked; mutation-checked) + mobile tests; live test-mode payment REQUIRES LIVE ENVIRONMENT (needs your Razorpay test keys in Render) |
+| Refunds: automatic full refund when a paid order is cancelled; refund of payments that arrive after expiry; admin retry; refund webhooks | VERIFIED BY TEST |
+| Unpaid online orders expire after 30 minutes and release stock | VERIFIED BY TEST |
 | In-app notifications for buyers, sellers, admins | VERIFIED BY TEST |
 | Push notifications | BLOCKED: needs Firebase Cloud Messaging (steps in DEPLOYMENT.md). The EAS project id is set; token registration is implemented and fails quietly until FCM is configured |
 | Structured JSON logs, request ids, security headers, health check | VERIFIED BY TEST |
@@ -120,7 +122,7 @@ Updated 16 December 2026. This report covers every phase of the master spec. **C
 4. Set up Firebase for push notifications.
 
 **Decisions or accounts:**
-5. Online payments (Cashfree or Razorpay; needs KYC/PAN).
+5. Razorpay: add test keys and the webhook in Render (MANUAL_STEPS.md), then complete KYC and switch to live keys.
 6. Paid hosting: Render to remove cold starts, Supabase Pro for point-in-time recovery and no auto-pause.
 7. Play Store (Google Play developer account) and iOS (Apple Developer account).
 

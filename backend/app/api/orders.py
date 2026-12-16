@@ -3,16 +3,18 @@ import uuid
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.engine import Connection
 
 from app.core.db import execute, get_db, row, rows, scalar
 from app.core.errors import AppError, bad_request, conflict, not_found
 from app.core.security import CurrentUser, get_current_user
-from app.schemas.requests import CancelRequest, CheckoutRequest, ReviewIn
+from app.schemas.requests import CancelRequest, CheckoutRequest, PayRequest, ReviewIn
 from app.services import orders as order_svc
 from app.services.common import (Page, commission_rate_bps, effective_price, fetch_images, notify,
                                  notify_admins, page_params, split_commission)
+from app.core.config import get_settings
+from app.services import payments as pay_svc
 from app.services.payments import get_provider, online_payments_enabled
 
 router = APIRouter(prefix="/orders", tags=["orders"])
@@ -44,6 +46,7 @@ def order_detail(conn: Connection, order_id: str) -> dict:
 def checkout(body: CheckoutRequest, user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_db)):
     if body.payment_method == "online" and not online_payments_enabled():
         get_provider()  # raises 503 payments_not_configured
+    pay_svc.expire_unpaid_orders(conn)  # release stock held by abandoned online orders
 
     # Idempotency: a retried request (double tap, network retry) returns the orders already created.
     existing = rows(conn, "select id::text from orders where buyer_id = cast(:u as uuid) and idempotency_key = :k",
@@ -165,6 +168,31 @@ def cancel_order(order_id: UUID, body: CancelRequest, user: CurrentUser = Depend
                  conn: Connection = Depends(get_db)):
     order_svc.transition(conn, str(order_id), "cancelled", user.id, "buyer", body.reason)
     return order_detail(conn, str(order_id))
+
+
+@router.post("/{order_id}/pay")
+def pay_order(order_id: UUID, request: Request, body: PayRequest | None = None,
+              user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_db)):
+    """Start (or resume) online payment for one of my orders. Returns a checkout page to open."""
+    from app.api.payments import api_base, safe_return_url  # local import: payments router imports this module's deps
+    pay_svc.expire_unpaid_orders(conn)
+    o = row(conn, "select * from orders where id = cast(:id as uuid) and buyer_id = cast(:u as uuid) for update",
+            id=str(order_id), u=user.id)
+    if not o:
+        raise not_found("Order")
+    if o["payment_method"] != "online":
+        raise conflict("not_online_payment", "This order is paid to the seller at pickup")
+    if o["payment_status"] == "paid":
+        raise conflict("already_paid", "This order is already paid")
+    if o["status"] != "pending" or o["payment_status"] != "pending":
+        raise conflict("cannot_pay", "This order can no longer be paid. Place a new order.")
+    gw = pay_svc.start_payment(conn, o)
+    ret = safe_return_url(body.return_url if body else None)
+    url = f"{api_base(request)}/api/v1/payments/razorpay/checkout/{gw['provider_order_id']}"
+    from urllib.parse import quote
+    return {"provider": "razorpay", "provider_order_id": gw["provider_order_id"], "amount_paise": gw["amount_paise"],
+            "key_id": get_settings().razorpay_key_id, "checkout_url": f"{url}?return={quote(ret, safe='')}",
+            "expires_in_minutes": pay_svc.UNPAID_EXPIRY_MINUTES}
 
 
 @router.post("/{order_id}/reviews", status_code=201)

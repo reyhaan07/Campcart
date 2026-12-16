@@ -28,3 +28,14 @@ services:
         value: "120"
       - key: LOG_LEVEL
         value: INFO
+      - key: PUBLIC_API_URL
+        value: https://campcart-api.onrender.com
+      # Online payments: off until both Razorpay keys are set (test keys rzp_test_... need no KYC).
+      - key: PAYMENT_PROVIDER
+        value: razorpay
+      - key: RAZORPAY_KEY_ID       # Razorpay Dashboard → Account & Settings → API Keys
+        sync: false
+      - key: RAZORPAY_KEY_SECRET   # secret: only here, never in the apps
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET  # the secret you type when creating the webhook
+        sync: false

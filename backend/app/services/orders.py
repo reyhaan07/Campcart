@@ -53,15 +53,21 @@ def transition(conn: Connection, order_id: str, to_status: str, actor_id: str, a
     if actor_role not in roles:
         raise forbidden(f"You cannot change this order to {STATUS_LABEL[to_status]}")
 
+    if to_status == "confirmed" and order["payment_method"] == "online" and order["payment_status"] != "paid":
+        raise conflict("payment_pending", "Wait until the buyer has paid online before accepting this order")
+
     if to_status == "cancelled":
         if not note or len(note.strip()) < 3:
             raise AppError(422, "reason_required", "A cancellation reason is required")
         # Release reserved stock.
         execute(conn, """update products p set stock = p.stock + oi.quantity
                          from order_items oi where oi.order_id = cast(:id as uuid) and oi.product_id = p.id""", id=order_id)
-        if order["payment_status"] == "paid":
-            # Only possible for online payments; refunds go through the payment provider.
-            execute(conn, "update orders set payment_status = 'refunded' where id = cast(:id as uuid)", id=order_id)
+        if order["payment_status"] == "paid" and order["payment_method"] == "online":
+            # Full refund through the gateway. A gateway failure is recorded for admins, never blocks the cancel.
+            from app.services.payments import refund_order
+            refund_order(conn, order_id, f"Order cancelled: {note.strip()}", actor_id)
+        elif order["payment_method"] == "online" and order["payment_status"] == "pending":
+            execute(conn, "update orders set payment_status = 'failed' where id = cast(:id as uuid)", id=order_id)
 
     if to_status == "completed":
         if order["payment_method"] == "pay_on_collection":
