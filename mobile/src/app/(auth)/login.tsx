@@ -7,8 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFonts, Poppins_400Regular, Poppins_400Regular_Italic, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from "@expo-google-fonts/poppins";
 import { supabase } from "@/lib/supabase";
 import { signInWithGoogle } from "@/lib/oauth";
-import { SpaceBackground } from "@/components/login/SpaceBackground";
-import { Earth } from "@/components/login/Earth";
+import { SpaceScene } from "@/components/SpaceScene";
 import { CampCartLogo } from "@/components/login/CampCartLogo";
 
 /** Welcome / sign-in screen, drawn in code: night sky, CampCart emblem, planet horizon, glass buttons. */
@@ -65,8 +64,8 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: BG }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
-      <SpaceBackground />
-      <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+      <SpaceScene horizon={compact ? 0.42 : 0.45} />
+      <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, minHeight: win.height, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: "center", paddingTop: compact ? 28 : 56 }}>
           <CampCartLogo size={logoSize} />
           <Text style={[st.word, { fontSize: wordSize, lineHeight: wordSize * 1.2 }, f("Poppins_700Bold")]} accessibilityRole="header">
@@ -87,11 +86,10 @@ export default function Login() {
           </View>
         </View>
 
-        <View style={{ marginTop: compact ? 6 : 16 }}>
-          <Earth width={colWidth} />
-        </View>
+        {/* the planet turns behind this gap */}
+        <View style={{ flexGrow: 1, minHeight: win.height * (compact ? 0.1 : 0.16) }} />
 
-        <View style={[st.body, { marginTop: -colWidth * 0.17 }]}>
+        <View style={st.body}>
           <Text style={[st.welcome, f("Poppins_600SemiBold")]}>
             Welcome to <Text style={{ color: GOLD }}>CampCart</Text>
           </Text>
@@ -122,7 +120,7 @@ export default function Login() {
             </View>
           )}
 
-          <View style={{ flex: 1, minHeight: 28 }} />
+          <View style={{ height: compact ? 20 : 32 }} />
           <View style={st.row}>
             <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/legal", params: { doc: "privacy" } })} hitSlop={10}>
               <Text style={[st.footerText, f("Poppins_400Regular")]}>Privacy Policy</Text>
@@ -169,7 +167,7 @@ const st = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: GOLD, marginHorizontal: 14 },
   rule: { width: 78, height: 1, backgroundColor: "rgba(185,180,220,0.45)" },
   onCampus: { color: LAVENDER, fontSize: 15, fontStyle: "italic", marginHorizontal: 12 },
-  body: { flex: 1, paddingHorizontal: 24 },
+  body: { paddingHorizontal: 24 },
   welcome: { color: "#fff", fontSize: 27, fontWeight: "700", textAlign: "center" },
   tagline: { color: LAVENDER, fontSize: 15.5, textAlign: "center", marginTop: 6, marginBottom: 30 },
   glass: {
