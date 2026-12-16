@@ -1,5 +1,6 @@
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
+import { Platform } from "react-native";
 import { supabase } from "./supabase";
 
 // Closes the in-app browser tab on web when the redirect comes back (no-op on iOS/Android).
@@ -41,6 +42,15 @@ export async function completeAuthFromUrl(url: string): Promise<void> {
 /** Opens Google in a secure in-app browser and finishes sign-in when it redirects back.
  *  Returns false if the user closed the browser. */
 export async function signInWithGoogle(): Promise<boolean> {
+  if (Platform.OS === "web") {
+    // Browser: a normal full-page redirect; Google comes back to /auth/callback, which exchanges the code.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback`, queryParams: { prompt: "select_account" } },
+    });
+    if (error) throw new Error(error.message);
+    return true;
+  }
   const redirectTo = Linking.createURL("auth/callback");
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

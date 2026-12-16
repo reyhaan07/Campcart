@@ -29,7 +29,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "CampCart",
+      "shortName": "CampCart",
+      "themeColor": "#0F766E",
+      "backgroundColor": "#F8FAFC"
     },
     "plugins": [
       "expo-router",

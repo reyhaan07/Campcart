@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { alert } from "@/lib/alert";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -92,11 +93,11 @@ export default function ProductForm() {
     if (!saved) return;
     fill(saved);
     if (!product) router.setParams({ id: saved.id });
-    Alert.alert(saved.status === "submitted" ? "Sent for approval" : "Saved",
+    alert(saved.status === "submitted" ? "Sent for approval" : "Saved",
       saved.status === "submitted" ? "An admin will review it. You'll be notified." : saved.status === "draft" && product?.status === "approved" ? "Your edits need re-approval before the product is live again. Submit it when ready." : "");
   };
 
-  const simple = (path: string, msg: string) => act.run(async () => { fill(await api.post<SellerProduct>(`/seller/products/${product!.id}/${path}`)); Alert.alert(msg); });
+  const simple = (path: string, msg: string) => act.run(async () => { fill(await api.post<SellerProduct>(`/seller/products/${product!.id}/${path}`)); alert(msg); });
 
   return (
     <Screen footer={editable ? (
@@ -165,7 +166,7 @@ export default function ProductForm() {
           {status === "approved" && <Button variant="secondary" title="Hide from buyers (deactivate)" busy={act.busy} onPress={() => simple("deactivate", "Product hidden")} style={{ marginTop: S.md }} />}
           {status === "inactive" && <Button variant="secondary" title="Show to buyers again" busy={act.busy} onPress={() => simple("activate", "Product is live again")} style={{ marginTop: S.md }} />}
           {status === "draft" && !product.reviewed_at && (
-            <Button variant="danger" title="Delete draft" style={{ marginTop: S.md }} onPress={() => Alert.alert("Delete this draft?", "", [{ text: "Cancel" }, { text: "Delete", style: "destructive",
+            <Button variant="danger" title="Delete draft" style={{ marginTop: S.md }} onPress={() => alert("Delete this draft?", "", [{ text: "Cancel" }, { text: "Delete", style: "destructive",
               onPress: () => act.run(async () => { await api.del(`/seller/products/${product.id}`); router.back(); }) }])} />
           )}
           <H2>History</H2>
