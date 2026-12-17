@@ -1,5 +1,6 @@
 """Request bodies. Every field the client can send is validated here; anything else is ignored.
 Fields the client must never control (prices, totals, roles, statuses, owner ids) are absent on purpose."""
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -254,3 +255,14 @@ class PayoutUpdate(Strict):
 
 class CommissionIn(Strict):
     commission_rate_bps: int = Field(ge=0, le=5000)
+
+
+class NoticeIn(Strict):
+    title: str = Field(min_length=2, max_length=120)
+    body: str | None = Field(None, max_length=2000)
+
+
+class EventIn(Strict):
+    title: str = Field(min_length=2, max_length=120)
+    starts_on: date
+    location: str | None = Field(None, max_length=120)

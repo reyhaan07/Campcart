@@ -24,6 +24,7 @@ export default function RootLayout() {
         <View style={Platform.OS === "web" ? { flex: 1, backgroundColor: "#03030A" } : { flex: 1 }}>
         <View style={Platform.OS === "web" ? { flex: 1, width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: C.bg, boxShadow: "0 0 40px rgba(124,92,255,0.18)" } : { flex: 1 }}>
         <Stack screenOptions={stackOptions}>
+          <Stack.Screen name="(hub)" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: "" }} />
@@ -42,6 +43,8 @@ export default function RootLayout() {
           <Stack.Screen name="auth/callback" options={{ title: "Signing in…", headerShown: false }} />
           <Stack.Screen name="seller" options={{ headerShown: false }} />
           <Stack.Screen name="legal" options={{ title: "" }} />
+          <Stack.Screen name="notices" options={{ title: "Notices", headerStyle: { backgroundColor: "#FFFFFF" }, headerTintColor: "#1E5BD8",
+            headerTitleStyle: { color: "#0F1B33", fontFamily: "Poppins_600SemiBold", fontSize: 18 }, contentStyle: { backgroundColor: "#F3F6FB" } }} />
         </Stack>
         </View>
         </View>

@@ -50,6 +50,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
     throw new ApiError(res.status, err.code, err.message, err.details);
   }
   if (raw) return (await res.blob()) as T;
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -58,6 +59,7 @@ export const api = {
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
   put: <T>(path: string, body?: unknown) => request<T>("PUT", path, body),
   patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body),
+  del: (path: string) => request<void>("DELETE", path),
   blob: (path: string, query?: Query) => request<Blob>("GET", path, undefined, query, true),
 };
 

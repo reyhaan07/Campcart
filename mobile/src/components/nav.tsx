@@ -1,4 +1,6 @@
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { C, F } from "./theme";
 import { CampCartLogo } from "./login/CampCartLogo";
 
@@ -29,5 +31,16 @@ export function BrandTitle() {
         <Text style={{ fontFamily: F.regular, fontSize: 11, color: C.muted }}>Buy • Sell • Connect  |  On Campus</Text>
       </View>
     </View>
+  );
+}
+
+
+/** Shop header button back to the campus home (the shop is opened from its CampCart tile). */
+export function CampusHomeButton() {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Campus home" hitSlop={10} style={{ marginLeft: 14 }}
+      onPress={() => (router.canDismiss() ? router.dismissTo("/") : router.replace("/"))}>
+      <Ionicons name="grid-outline" size={22} color={C.violet} />
+    </Pressable>
   );
 }
