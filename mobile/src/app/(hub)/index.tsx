@@ -11,7 +11,7 @@ import { useApi } from "@/hooks/useApi";
 import { alert } from "@/lib/alert";
 import { F } from "@/components/theme";
 import { H } from "@/components/hub/theme";
-import { CampusBanner } from "@/components/hub/CampusBanner";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { CalendarArt } from "@/components/hub/CalendarArt";
 import { CampCartLogo } from "@/components/login/CampCartLogo";
 
@@ -39,6 +39,7 @@ const TILES: Tile[] = [
 
 /** The 3D walk-through of the campus (separate web app). */
 const COLLEGE_LOGO = require("../../../assets/gnanamani-logo.png");
+const CAMPUS_PHOTO = require("../../../assets/campus-main-block.jpg");
 const CAMPUS_3D_URL = "https://web-production-0cf4a003.up.railway.app/";
 
 const greeting = (h = new Date().getHours()) => (h < 12 ? "Good Morning!" : h < 17 ? "Good Afternoon!" : "Good Evening!");
@@ -101,17 +102,31 @@ export default function CampusHome() {
         <Text style={{ color: "#DCE7FF", fontFamily: F.medium, fontSize: 15, marginTop: 2 }}>{greeting()}</Text>
       </View>
 
-      {/* Banner overlapping the header */}
-      <View style={{ marginHorizontal: 16, marginTop: -56, borderRadius: 18, overflow: "hidden", height: (pageW - 32) * 0.42, boxShadow: H.shadow }}>
-        <View style={StyleSheet.absoluteFill}>
-          <CampusBanner width={pageW - 32} height={(pageW - 32) * 0.42} />
-        </View>
+      {/* Banner: photo of the college's Main Block; tapping it opens the 3D campus tour */}
+      <Pressable onPress={open3d} accessibilityRole="link" accessibilityLabel="Main Block, Gnanamani College of Technology. Open the 3D campus tour"
+        style={({ pressed }) => ({ marginHorizontal: 16, marginTop: -56, borderRadius: 18, overflow: "hidden", height: (pageW - 32) * 0.42, boxShadow: H.shadow,
+          transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+        <Image source={CAMPUS_PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" transition={200} />
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+          <Defs>
+            <LinearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor="#0A1C4A" stopOpacity={0.78} />
+              <Stop offset="0.55" stopColor="#0A1C4A" stopOpacity={0.25} />
+              <Stop offset="1" stopColor="#0A1C4A" stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100" height="100" fill="url(#shade)" />
+        </Svg>
         <View style={{ padding: 16, justifyContent: "center", flex: 1 }}>
           {["Stay Connected", "Stay Updated", "Stay Ahead"].map((l) => (
-            <Text key={l} style={{ color: "#fff", fontFamily: F.semibold, fontSize: pageW < 380 ? 16 : 18, lineHeight: pageW < 380 ? 22 : 25, textShadowColor: "rgba(10,30,80,0.35)", textShadowRadius: 4 }}>{l}</Text>
+            <Text key={l} style={{ color: "#fff", fontFamily: F.semibold, fontSize: pageW < 380 ? 16 : 18, lineHeight: pageW < 380 ? 22 : 25, textShadowColor: "rgba(0,0,0,0.45)", textShadowRadius: 4 }}>{l}</Text>
           ))}
         </View>
-      </View>
+        <View style={{ position: "absolute", right: 10, bottom: 10, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(10,28,74,0.72)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+          <Ionicons name="cube" size={13} color="#fff" />
+          <Text style={{ color: "#fff", fontFamily: F.semibold, fontSize: 12 }}>View in 3D</Text>
+        </View>
+      </Pressable>
 
       {/* 3×3 tiles */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, paddingHorizontal: 16, marginTop: 18 }}>
