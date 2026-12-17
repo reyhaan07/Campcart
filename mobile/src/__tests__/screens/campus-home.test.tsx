@@ -4,6 +4,8 @@ import { mockApi, mockAuth, mockRouter, resetMocks } from "@/testing/screenMocks
 import CampusHome from "@/app/(hub)/index";
 
 const mockAlert = jest.fn();
+const mockOpenBrowser = jest.fn(async (_url: string) => ({ type: "opened" }));
+jest.mock("expo-web-browser", () => ({ openBrowserAsync: (url: string) => mockOpenBrowser(url) }));
 jest.mock("expo-router", () => ({ router: { ...require("@/testing/screenMocks").mockRouter, navigate: jest.fn() }, useFocusEffect: () => {}, useIsFocused: () => false }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -41,5 +43,13 @@ describe("Campus home", () => {
     await fireEvent.press(screen.getByLabelText("Hostel, coming soon"));
     expect(mockAlert).toHaveBeenCalledWith("Hostel is coming soon", expect.any(String));
     expect(mockRouter.push).toHaveBeenCalledTimes(3);
+  });
+
+  it("opens the 3D campus tour from the button at the top", async () => {
+    mockApi.get.mockResolvedValue({ notices: [], events: [] });
+    await render(<CampusHome />);
+    await fireEvent.press(screen.getByLabelText("Open the 3D campus tour"));
+    expect(mockOpenBrowser).toHaveBeenCalledWith("https://web-production-0cf4a003.up.railway.app/");
+    expect(screen.getByText("3D Campus")).toBeTruthy();
   });
 });
