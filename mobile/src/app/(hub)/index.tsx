@@ -3,6 +3,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import * as WebBrowser from "expo-web-browser";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/services/api";
@@ -37,6 +38,7 @@ const TILES: Tile[] = [
 ];
 
 /** The 3D walk-through of the campus (separate web app). */
+const COLLEGE_LOGO = require("../../../assets/gnanamani-logo.png");
 const CAMPUS_3D_URL = "https://web-production-0cf4a003.up.railway.app/";
 
 const greeting = (h = new Date().getHours()) => (h < 12 ? "Good Morning!" : h < 17 ? "Good Afternoon!" : "Good Evening!");
@@ -68,16 +70,20 @@ export default function CampusHome() {
     <ScrollView style={{ flex: 1, backgroundColor: H.bg }} contentContainerStyle={{ paddingBottom: 24 }}
       onLayout={(e) => setMeasured(Math.round(e.nativeEvent.layout.width))}
       refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={() => { state.refresh(); void refreshMe(); }} tintColor="#fff" />}>
-      {/* Blue header with greeting and the notifications bell */}
-      <View style={{ backgroundColor: H.blue, paddingTop: insets.top + 18, paddingHorizontal: 16, paddingBottom: 72, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }}>
-        <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+      {/* Blue header: college logo and name, 3D tour, bell; then the greeting */}
+      <View style={{ backgroundColor: H.blue, paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 72, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }}>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <View style={{ backgroundColor: "#fff", borderRadius: 12, padding: 4, marginRight: 10, boxShadow: "0 2px 8px rgba(10,30,80,0.25)" }}>
+            <Image source={COLLEGE_LOGO} style={{ width: pageW < 380 ? 40 : 46, height: pageW < 380 ? 44 : 50 }} contentFit="contain"
+              accessibilityLabel="Gnanamani College of Technology" />
+          </View>
           <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ color: "#fff", fontFamily: F.bold, fontSize: 24 }}>Hello, {first} 👋</Text>
-            <Text style={{ color: "#DCE7FF", fontFamily: F.medium, fontSize: 15, marginTop: 2 }}>{greeting()}</Text>
+            <Text numberOfLines={1} style={{ color: "#fff", fontFamily: F.bold, fontSize: 15 }}>Gnanamani</Text>
+            <Text numberOfLines={1} style={{ color: "#DCE7FF", fontFamily: F.medium, fontSize: 11 }}>College of Technology</Text>
           </View>
           <Pressable onPress={open3d} accessibilityRole="link" accessibilityLabel="Open the 3D campus tour" accessibilityHint="Opens in the browser"
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.18)",
-              borderColor: "rgba(255,255,255,0.45)", borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginRight: 10, marginTop: 2 })}>
+              borderColor: "rgba(255,255,255,0.45)", borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginRight: 10 })}>
             <Ionicons name="cube" size={16} color="#fff" />
             <Text style={{ color: "#fff", fontFamily: F.semibold, fontSize: 13 }}>3D Campus</Text>
           </Pressable>
@@ -91,6 +97,8 @@ export default function CampusHome() {
             )}
           </Pressable>
         </View>
+        <Text accessibilityRole="header" numberOfLines={1} style={{ color: "#fff", fontFamily: F.bold, fontSize: 24, marginTop: 14 }}>Hello, {first} 👋</Text>
+        <Text style={{ color: "#DCE7FF", fontFamily: F.medium, fontSize: 15, marginTop: 2 }}>{greeting()}</Text>
       </View>
 
       {/* Banner overlapping the header */}
