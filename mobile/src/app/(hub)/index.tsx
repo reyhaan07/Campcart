@@ -1,5 +1,7 @@
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { router, type Href } from "expo-router";
+import { useState } from "react";
+import * as WebBrowser from "expo-web-browser";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -34,6 +36,9 @@ const TILES: Tile[] = [
   { key: "profile", label: "Profile", icon: "person", color: H.blue, href: "/me" },
 ];
 
+/** The 3D walk-through of the campus (separate web app). */
+const CAMPUS_3D_URL = "https://web-production-0cf4a003.up.railway.app/";
+
 const greeting = (h = new Date().getHours()) => (h < 12 ? "Good Morning!" : h < 17 ? "Good Afternoon!" : "Good Evening!");
 const shortDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
@@ -41,12 +46,19 @@ export default function CampusHome() {
   const { me, refreshMe } = useAuth();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const pageW = Math.min(width, 560);
+  // Measure the real content width (on desktop web the phone column can have a scrollbar), so the
+  // grid always fits three tiles per row.
+  const [measured, setMeasured] = useState(0);
+  const pageW = measured || Math.min(width, 560);
   const state = useApi(() => api.get<HomeData>("/campus/home"), []);
   const first = (me?.full_name ?? "").trim().split(/\s+/)[0] || "there";
   const unread = me?.unread_notifications ?? 0;
-  const tileW = (pageW - 16 * 2 - 12 * 2) / 3;
+  const tileW = Math.floor((pageW - 16 * 2 - 12 * 2) / 3);
 
+  const open3d = async () => {
+    try { await WebBrowser.openBrowserAsync(CAMPUS_3D_URL); }
+    catch { alert("Couldn’t open the 3D campus", CAMPUS_3D_URL); }
+  };
   const open = (t: Tile) => {
     if ("soon" in t) return alert(`${t.label} is coming soon`, "We’re building it for the campus app. You’ll get a notification when it’s ready.");
     router.push(t.href);
@@ -54,6 +66,7 @@ export default function CampusHome() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: H.bg }} contentContainerStyle={{ paddingBottom: 24 }}
+      onLayout={(e) => setMeasured(Math.round(e.nativeEvent.layout.width))}
       refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={() => { state.refresh(); void refreshMe(); }} tintColor="#fff" />}>
       {/* Blue header with greeting and the notifications bell */}
       <View style={{ backgroundColor: H.blue, paddingTop: insets.top + 18, paddingHorizontal: 16, paddingBottom: 72, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }}>
@@ -62,6 +75,12 @@ export default function CampusHome() {
             <Text accessibilityRole="header" numberOfLines={1} style={{ color: "#fff", fontFamily: F.bold, fontSize: 24 }}>Hello, {first} 👋</Text>
             <Text style={{ color: "#DCE7FF", fontFamily: F.medium, fontSize: 15, marginTop: 2 }}>{greeting()}</Text>
           </View>
+          <Pressable onPress={open3d} accessibilityRole="link" accessibilityLabel="Open the 3D campus tour" accessibilityHint="Opens in the browser"
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.18)",
+              borderColor: "rgba(255,255,255,0.45)", borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginRight: 10, marginTop: 2 })}>
+            <Ionicons name="cube" size={16} color="#fff" />
+            <Text style={{ color: "#fff", fontFamily: F.semibold, fontSize: 13 }}>3D Campus</Text>
+          </Pressable>
           <Pressable onPress={() => router.navigate("/alerts")} hitSlop={10} accessibilityRole="button"
             accessibilityLabel={unread ? `Notifications, ${unread} unread` : "Notifications"} style={{ padding: 4 }}>
             <Ionicons name="notifications" size={28} color="#fff" />
