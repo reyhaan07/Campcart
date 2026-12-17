@@ -51,5 +51,7 @@ describe("Campus home", () => {
     await fireEvent.press(screen.getByLabelText("Open the 3D campus tour"));
     expect(mockOpenBrowser).toHaveBeenCalledWith("https://web-production-0cf4a003.up.railway.app/");
     expect(screen.getByText("3D Campus")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Main Block, Gnanamani College of Technology. Open the 3D campus tour"));
+    expect(mockOpenBrowser).toHaveBeenCalledTimes(2);
   });
 });
