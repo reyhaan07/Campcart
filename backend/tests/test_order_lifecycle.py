@@ -36,7 +36,7 @@ def test_invalid_transitions_are_rejected(placed):
     assert s.post(f"/api/v1/seller/orders/{oid}/complete", json={"payment_received": True}).status_code == 409
     s.post(f"/api/v1/seller/orders/{oid}/accept")
     assert s.post(f"/api/v1/seller/orders/{oid}/accept").status_code == 409         # twice
-    assert b.post(f"/api/v1/orders/{oid}/cancel", json={"reason": "changed my mind"}).status_code == 403  # buyer can't cancel once confirmed
+    assert b.post(f"/api/v1/orders/{oid}/cancel", json={"reason": "changed my mind"}).status_code == 409  # buyer can't cancel once confirmed (clear message)
 
 
 def test_buyer_cancel_restores_stock(placed):
@@ -123,3 +123,13 @@ def test_commission_change_applies_to_new_orders_only(placed, admin, make_user, 
         assert sql("select commission_paise from orders where id = %s", oid)[0][0] == 1000  # old order (2 × ₹100 at 5%) unchanged
     finally:
         admin.put("/api/v1/admin/settings/commission", json={"commission_rate_bps": 500})
+
+
+def test_buyer_cancelling_after_acceptance_gets_a_clear_answer(make_user, make_seller, make_product):
+    from tests.conftest import checkout_body
+    s, b = make_seller(), make_user()
+    pid = make_product(s)
+    oid = b.post("/api/v1/orders/checkout", json=checkout_body(items=[{"product_id": pid, "quantity": 1}])).json()["orders"][0]["id"]
+    assert s.post(f"/api/v1/seller/orders/{oid}/accept").status_code == 200
+    r = b.post(f"/api/v1/orders/{oid}/cancel", json={"reason": "Changed my mind"})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "seller_accepted"

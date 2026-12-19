@@ -47,6 +47,9 @@ def transition(conn: Connection, order_id: str, to_status: str, actor_id: str, a
         raise not_found("Order")
 
     frm = order["status"]
+    if actor_role == "buyer" and to_status == "cancelled" and frm in ("confirmed", "ready_for_collection"):
+        raise conflict("seller_accepted", "The seller has already accepted this order, so it can't be cancelled from the app. "
+                                          "Contact the seller, or report a problem from the order page.")
     roles = TRANSITIONS.get((frm, to_status))
     if roles is None:
         raise conflict("invalid_transition", f"Cannot change an order from {STATUS_LABEL[frm]} to {STATUS_LABEL.get(to_status, to_status)}")

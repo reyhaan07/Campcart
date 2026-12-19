@@ -73,6 +73,25 @@ def notify(conn: Connection, user_id: str, type_: str, title: str, body: str = "
             u=user_id, t=type_, ti=title, b=body, d=json.dumps(data or {}, default=str))
 
 
+# A buyer's mobile number is compulsory: sellers call it to arrange pickup.
+PHONE_REMINDER_TYPE = "phone_required"
+
+
+def remind_missing_phone(conn: Connection, user_id: str | None = None) -> int:
+    """Notify active users who have no mobile number (one user, or everyone when user_id is None).
+    Skips users who already have an unread reminder. Returns how many reminders were created."""
+    return execute(conn, """
+        insert into notifications (user_id, type, title, body, data)
+        select p.id, :t, 'Add your mobile number',
+               'Sellers need your mobile number to arrange pickup. Add it in your profile to keep buying on CampCart.',
+               '{"route": "/profile-edit"}'::jsonb
+        from profiles p
+        where (p.phone is null or btrim(p.phone) = '') and p.status = 'active'
+          and (cast(:u as uuid) is null or p.id = cast(:u as uuid))
+          and not exists (select 1 from notifications n where n.user_id = p.id and n.type = :t and n.read_at is null)""",
+        t=PHONE_REMINDER_TYPE, u=user_id)
+
+
 def notify_admins(conn: Connection, type_: str, title: str, body: str = "", data: dict | None = None) -> None:
     execute(conn, """insert into notifications (user_id, type, title, body, data)
                      select ur.user_id, :t, :ti, :b, cast(:d as jsonb)

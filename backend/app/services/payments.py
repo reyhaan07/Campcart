@@ -223,9 +223,13 @@ def seller_balance(conn: Connection, seller_id: str) -> dict:
 
 
 def record_settlement(conn: Connection, seller_id: str, admin_id: str, direction: str, amount_paise: int,
-                      method: str, reference: str | None, note: str | None) -> dict:
+                      method: str, reference: str | None, note: str | None, expected_balance_paise: int | None = None) -> dict:
+    # The seller row lock serialises settlements for one seller, so two admins can't both act on the same balance.
     if not row(conn, "select 1 from seller_profiles where user_id = cast(:s as uuid) for update", s=seller_id):
         raise not_found("Seller")
+    if expected_balance_paise is not None and seller_balance(conn, seller_id)["balance_paise"] != expected_balance_paise:
+        raise conflict("balance_changed", "This seller's balance just changed (another admin may have recorded a payment). "
+                                          "Reload and check it before recording this one.")
     sid = scalar(conn, """insert into seller_settlements (seller_id, direction, amount_paise, method, reference, note, recorded_by)
                           values (cast(:s as uuid), :d, :a, :m, :r, :n, cast(:by as uuid)) returning id::text""",
                  s=seller_id, d=direction, a=amount_paise, m=method, r=reference, n=note, by=admin_id)

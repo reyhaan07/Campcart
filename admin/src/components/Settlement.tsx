@@ -77,6 +77,7 @@ export function SettlementDialog({ seller, onClose, onDone }: {
     if (method !== "cash" && reference.trim().length < 4) return act.setError("Enter the UPI / bank reference number.");
     const ok = await act.run(() => api.post(`/admin/sellers/${seller!.seller_id}/settlements`, {
       direction, amount_paise: paise, method, reference: reference.trim() || null, note: note.trim() || null,
+      expected_balance_paise: seller!.balance.balance_paise,
     }));
     if (ok) onDone();
   };

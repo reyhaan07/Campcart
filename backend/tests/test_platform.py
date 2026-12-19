@@ -49,6 +49,21 @@ def test_strict_endpoint_limit(client, make_user, monkeypatch):
     assert codes == [422, 422, 429]
 
 
+def test_signed_in_users_are_limited_per_account_not_per_ip(client, make_user, monkeypatch):
+    """Students on the same college Wi-Fi share one public IP; one busy student must not lock out the rest."""
+    from app.core import middleware
+    monkeypatch.setitem(middleware.STRICT_PATHS, "/api/v1/complaints", 2)
+    a, b = make_user(), make_user()
+    same_ip = "198.51.100.7"
+    codes_a = [client.post("/api/v1/complaints", headers={**a.headers, "X-Forwarded-For": same_ip}, json={}).status_code for _ in range(3)]
+    codes_b = [client.post("/api/v1/complaints", headers={**b.headers, "X-Forwarded-For": same_ip}, json={}).status_code for _ in range(2)]
+    assert codes_a == [422, 422, 429] and codes_b == [422, 422]
+    # bad or missing tokens still share the IP's bucket
+    junk = [client.post("/api/v1/complaints", headers={"Authorization": "Bearer junk", "X-Forwarded-For": same_ip}, json={}).status_code
+            for _ in range(3)]
+    assert junk[-1] == 429
+
+
 def test_notifications_read(make_user, make_seller, make_product):
     from tests.conftest import checkout_body
     s, b = make_seller(), make_user()
