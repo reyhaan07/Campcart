@@ -8,7 +8,7 @@ from app.core.db import get_db
 from app.core.errors import not_found
 from app.core.security import CurrentUser, get_current_user
 from app.schemas.requests import ProfileUpdate, PushTokenIn
-from app.services.common import Page, page_params, public_url, validate_upload_path
+from app.services.common import PHONE_REMINDER_TYPE, Page, page_params, public_url, remind_missing_phone, validate_upload_path
 
 router = APIRouter(tags=["account"])
 
@@ -28,7 +28,10 @@ def _profile(conn: Connection, user: CurrentUser) -> dict:
 
 @router.get("/me")
 def me(user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_db)):
-    return _profile(conn, user)
+    p = _profile(conn, user)
+    if not (p["phone"] or "").strip() and remind_missing_phone(conn, user.id):
+        p = _profile(conn, user)   # include the new reminder in the unread count
+    return p
 
 
 @router.patch("/me")
@@ -44,6 +47,9 @@ def update_me(body: ProfileUpdate, user: CurrentUser = Depends(get_current_user)
         sets.append("accepted_terms_at = coalesce(accepted_terms_at, now())")
     if sets:
         execute(conn, f"update profiles set {', '.join(sets)} where id = cast(:id as uuid)", **params)
+    if body.phone:   # number added: the reminder has done its job
+        execute(conn, """update notifications set read_at = now()
+                         where user_id = cast(:id as uuid) and type = :t and read_at is null""", id=user.id, t=PHONE_REMINDER_TYPE)
     return _profile(conn, user)
 
 

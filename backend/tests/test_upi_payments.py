@@ -231,3 +231,28 @@ def test_applying_with_a_payout_upi_id(make_user):
     assert u.post("/api/v1/seller/apply", json={**app, "payout_upi_id": "bad"}).json()["error"]["code"] == "invalid_upi_id"
     assert u.post("/api/v1/seller/apply", json={**app, "payout_upi_id": "me@ybl"}).status_code == 201
     assert u.get("/api/v1/seller/application").json()["payout_upi_id"] == "me@ybl"
+
+
+def test_balances_list_matches_single_seller_balance(admin, make_seller):
+    from app.core.db import get_engine
+    from app.services.payments import seller_balance
+    make_seller()
+    items = admin.get("/api/v1/admin/finance/balances").json()["items"]
+    with get_engine().connect() as conn:
+        for it in items:
+            b = seller_balance(conn, it["seller_id"])
+            assert {k: it[k] for k in b} == b
+
+
+def test_two_admins_cannot_pay_the_same_balance_twice(admin, make_user, make_seller):
+    from tests.conftest import sql
+    s = make_seller()
+    sql("insert into seller_settlements (seller_id, direction, amount_paise, method, recorded_by) values (%s, 'from_seller', 5000, 'cash', %s)", s.id, admin.id)
+    bal = admin.get(f"/api/v1/admin/sellers/{s.id}").json()["balance"]["balance_paise"]
+    assert bal == 5000
+    body = {"direction": "to_seller", "amount_paise": 5000, "method": "upi", "expected_balance_paise": bal}
+    first = admin.post(f"/api/v1/admin/sellers/{s.id}/settlements", json=body)
+    other_admin = make_user(role="admin")
+    second = other_admin.post(f"/api/v1/admin/sellers/{s.id}/settlements", json=body)
+    assert first.status_code == 201 and first.json()["balance_paise"] == 0
+    assert second.status_code == 409 and second.json()["error"]["code"] == "balance_changed"

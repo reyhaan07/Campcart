@@ -11,6 +11,7 @@ import type { Notification, Paged } from "@/types";
 /** Where tapping a notification takes you, based on what it's about. */
 function target(n: Notification, isSeller: boolean) {
   const d = n.data ?? {};
+  if (n.type === "phone_required") return "/profile-edit" as const;
   if (d.order_id) return isSeller && (n.type === "new_order" || n.type === "order_status" || n.type === "order_paid")
     ? { pathname: "/seller/order/[id]" as const, params: { id: d.order_id } }
     : { pathname: "/order/[id]" as const, params: { id: d.order_id } };

@@ -7,7 +7,9 @@ import { configError } from "@/lib/supabase";
 import { useFonts, Poppins_400Regular, Poppins_400Regular_Italic, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from "@expo-google-fonts/poppins";
 import { C } from "@/components/theme";
 import { stackOptions } from "@/components/nav";
+import { ProfileGate } from "@/components/ProfileGate";
 import "@/lib/lottie-setup";
+import "@/lib/media-errors";
 
 export default function RootLayout() {
   // The theme's text styles use Poppins; wait for it (bundled, loads in a moment) so nothing flashes in a fallback font.
@@ -20,6 +22,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="light" />
+        <ProfileGate />
         {/* In a desktop browser, keep the phone-shaped layout centred instead of stretching it. */}
         <View style={Platform.OS === "web" ? { flex: 1, backgroundColor: "#03030A" } : { flex: 1 }}>
         <View style={Platform.OS === "web" ? { flex: 1, width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: C.bg, boxShadow: "0 0 40px rgba(124,92,255,0.18)" } : { flex: 1 }}>

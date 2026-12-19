@@ -72,6 +72,9 @@ class SettlementIn(Strict):
     method: Literal["upi", "cash", "bank"]
     reference: str | None = Field(None, max_length=100)
     note: str | None = Field(None, max_length=500)
+    # The balance the admin was looking at. If it changed meanwhile (e.g. another admin just recorded
+    # the same payment), the settlement is refused so the seller isn't paid twice.
+    expected_balance_paise: int | None = None
 
 
 class UpiSettingsIn(Strict):

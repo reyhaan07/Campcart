@@ -43,6 +43,10 @@ with psycopg.connect(URL, autocommit=True) as c:
     buyer = user("buyer@e2e.test", "[E2E] Buyer")
     seller = user("seller@e2e.test", "[E2E] Live Seller")
     applicant = user("applicant@e2e.test", "[E2E] Applicant")
+    # signed up with Google and never added a mobile number
+    no_phone = c.execute("""insert into auth.users (email, raw_user_meta_data)
+                            values ('nophone@e2e.test', jsonb_build_object('full_name', '[E2E] No Phone'))
+                            returning id::text""").fetchone()[0]
 
     c.execute("""insert into seller_profiles (user_id, store_name, college_id_number, pickup_location, status, accepted_terms_at)
                  values (%s, '[E2E] Live Store', 'E2E001', 'Main gate', 'approved', now()),
@@ -89,6 +93,6 @@ with psycopg.connect(URL, autocommit=True) as c:
                  values (%s, 'upi_payment_submitted', %s, '₹500 · UTR 123456789012', jsonb_build_object('order_id', %s::text))""",
               (admin, f"Check UPI payment for {upi_number}", upi_order))
 
-print(json.dumps({"admin": admin, "buyer": buyer, "seller": seller, "applicant": applicant, "category": cat,
+print(json.dumps({"admin": admin, "buyer": buyer, "seller": seller, "applicant": applicant, "no_phone": no_phone, "category": cat,
                   "live_product": live, "pending_product": pending, "order": order, "order_number": number,
                   "upi_order": upi_order, "upi_order_number": upi_number}))

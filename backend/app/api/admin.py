@@ -17,6 +17,7 @@ from app.schemas.requests import (AdminCancel, CategoryIn, CategoryPatch, Commis
 from app.services import orders as order_svc
 from app.services import payments as pay_svc
 from app.services.common import Page, fetch_images, log_admin, notify, page_params, public_url
+from app.services import common
 from app.api.orders import order_detail
 from app.api.seller import earnings_summary
 
@@ -97,9 +98,11 @@ def dashboard(admin: CurrentUser = Depends(require_admin), conn: Connection = De
 
 @router.get("/users")
 def users(q: str | None = None, role: Literal["buyer", "seller", "admin"] | None = None,
-          status: Literal["active", "suspended"] | None = None, pg: Page = Depends(page_params),
+          status: Literal["active", "suspended"] | None = None, missing_phone: bool = False, pg: Page = Depends(page_params),
           admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
     where, params = ["true"], {}
+    if missing_phone:
+        where.append("(p.phone is null or btrim(p.phone) = '')")
     if q:
         where.append("(p.full_name ilike :q or p.email ilike :q or p.phone ilike :q)"); params["q"] = like(q)
     if role:
@@ -115,6 +118,23 @@ def users(q: str | None = None, role: Literal["buyer", "seller", "admin"] | None
                            from profiles p where {w} order by p.created_at desc limit :l offset :o""",
                  l=pg.page_size, o=pg.offset, **params)
     return pg.wrap(items, total)
+
+
+@router.get("/users/missing-phone")
+def users_missing_phone(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    """Active users with no mobile number (compulsory for buyers), for the reminder banner."""
+    items = rows(conn, """select p.id::text, p.full_name, p.email, p.created_at,
+                             exists(select 1 from notifications n where n.user_id = p.id and n.type = :t and n.read_at is null) as reminded
+                          from profiles p where (p.phone is null or btrim(p.phone) = '') and p.status = 'active'
+                          order by p.created_at desc""", t=common.PHONE_REMINDER_TYPE)
+    return {"count": len(items), "items": items}
+
+
+@router.post("/users/remind-missing-phone")
+def remind_users_missing_phone(request: Request, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    sent = common.remind_missing_phone(conn)
+    log_admin(conn, request, admin.id, "phone_reminders_sent", "user", None, {"sent": sent})
+    return {"sent": sent}
 
 
 @router.get("/users/{user_id}")
@@ -513,13 +533,34 @@ def review_payment(payment_id: UUID, body: PaymentReview, request: Request, admi
 
 @router.get("/finance/balances")
 def seller_balances(admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
-    sellers = rows(conn, """select s.user_id::text as seller_id, s.store_name, p.full_name, p.email, s.status::text, s.payout_upi_id
-                            from seller_profiles s join profiles p on p.id = s.user_id order by s.store_name""")
+    # One query for every seller (same formula as payments.seller_balance, which stays the source of truth
+    # for a single seller; tests check the two agree).
+    sellers = rows(conn, """
+        with o as (
+          select seller_id,
+                 coalesce(sum(seller_earning_paise) filter (where payment_method = 'admin_upi' and payment_status = 'paid'
+                                                            and status = 'completed'), 0) as upi_earnings_paise,
+                 coalesce(sum(commission_paise) filter (where payment_method = 'pay_on_collection' and status = 'completed'), 0)
+                   as cash_commission_paise
+          from orders group by seller_id),
+        t as (
+          select seller_id,
+                 coalesce(sum(amount_paise) filter (where direction = 'to_seller'), 0) as paid_to_seller_paise,
+                 coalesce(sum(amount_paise) filter (where direction = 'from_seller'), 0) as collected_from_seller_paise
+          from seller_settlements group by seller_id)
+        select s.user_id::text as seller_id, s.store_name, p.full_name, p.email, s.status::text, s.payout_upi_id,
+               coalesce(o.upi_earnings_paise, 0) as upi_earnings_paise, coalesce(o.cash_commission_paise, 0) as cash_commission_paise,
+               coalesce(t.paid_to_seller_paise, 0) as paid_to_seller_paise,
+               coalesce(t.collected_from_seller_paise, 0) as collected_from_seller_paise
+        from seller_profiles s join profiles p on p.id = s.user_id
+        left join o on o.seller_id = s.user_id left join t on t.seller_id = s.user_id
+        order by s.store_name""")
     out = []
     for sp in sellers:
-        b = pay_svc.seller_balance(conn, sp["seller_id"])
-        if sp["status"] == "approved" or b["balance_paise"] != 0:
-            out.append({**sp, **b})
+        bal = sp["upi_earnings_paise"] - sp["cash_commission_paise"] - sp["paid_to_seller_paise"] + sp["collected_from_seller_paise"]
+        sp.update(balance_paise=bal, owed_to_seller_paise=max(bal, 0), owed_by_seller_paise=max(-bal, 0))
+        if sp["status"] == "approved" or bal != 0:
+            out.append(sp)
     out.sort(key=lambda r: -abs(r["balance_paise"]))
     return {"items": out,
             "totals": {"owed_to_sellers_paise": sum(r["owed_to_seller_paise"] for r in out),
@@ -550,7 +591,7 @@ def payout_qr(seller_id: UUID, amount_paise: int = Query(gt=0, le=10_000_000), a
 def add_settlement(seller_id: UUID, body: SettlementIn, request: Request, admin: CurrentUser = Depends(require_admin),
                    conn: Connection = Depends(get_db)):
     result = pay_svc.record_settlement(conn, str(seller_id), admin.id, body.direction, body.amount_paise,
-                                       body.method, body.reference, body.note)
+                                       body.method, body.reference, body.note, body.expected_balance_paise)
     log_admin(conn, request, admin.id, "settlement_recorded", "seller", str(seller_id),
               {"direction": body.direction, "amount_paise": body.amount_paise, "method": body.method, "reference": body.reference})
     return result

@@ -42,10 +42,13 @@ Full instructions: [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md).
 ## Tests
 
 ```bash
-cd backend && pytest -q          # 75 tests: API, business rules, payments, security, RLS
-cd admin && npm run test:e2e     # 22 browser tests against the real API
-cd mobile && npm test            # 62 unit/screen tests; plus npx tsc --noEmit
+cd backend && pytest -q          # 91 tests: API, business rules, payments, security, RLS
+cd admin && npm run test:e2e     # 24 browser tests against the real API
+cd mobile && npm test            # 74 unit/screen tests; plus npx tsc --noEmit
+cd backend && python scripts/simulate.py   # ~1,600 simulated users, ~100k requests, then 27 business-rule checks
 ```
+
+The simulation builds its own throwaway local database (`campcart_sim`); never point it at production.
 
 ## Documentation
 

@@ -181,3 +181,23 @@ def test_concurrent_checkouts_cannot_oversell(make_user, make_seller, make_produ
         codes = list(ex.map(buy, buyers))
     assert codes.count(201) == 3 and codes.count(409) == 3
     assert sql("select stock from products where id = %s", pid)[0][0] == 0
+
+
+def test_double_tap_checkout_returns_the_same_orders(make_user, make_seller, make_product):
+    """Two identical checkout requests at the same moment (double tap, network retry) place one order."""
+    import threading
+    from tests.conftest import checkout_body, sql
+    s, b = make_seller(), make_user()
+    pid = make_product(s, stock=5)
+    body = checkout_body(items=[{"product_id": pid, "quantity": 1}])
+    results = []
+    def go():
+        results.append(b.post("/api/v1/orders/checkout", json=body))
+    threads = [threading.Thread(target=go) for _ in range(4)]
+    for t in threads: t.start()
+    for t in threads: t.join()
+    assert [r.status_code for r in results] == [201] * 4, [r.text for r in results]
+    ids = {tuple(sorted(o["id"] for o in r.json()["orders"])) for r in results}
+    assert len(ids) == 1
+    assert sql("select count(*) from orders where buyer_id = %s", b.id)[0][0] == 1
+    assert sql("select stock from products where id = %s", pid)[0][0] == 4

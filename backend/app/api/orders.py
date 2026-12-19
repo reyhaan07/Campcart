@@ -46,10 +46,16 @@ def order_detail(conn: Connection, order_id: str) -> dict:
 
 @router.post("/checkout", status_code=201)
 def checkout(body: CheckoutRequest, user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_db)):
+    # The buyer's mobile number is compulsory (sellers call it to arrange pickup).
+    if not (scalar(conn, "select phone from profiles where id = cast(:u as uuid)", u=user.id) or "").strip():
+        raise conflict("phone_required", "Add your mobile number in your profile before placing an order.")
     if body.payment_method == "admin_upi":
         pay_svc.require_upi_enabled(conn)
 
     # Idempotency: a retried request (double tap, network retry) returns the orders already created.
+    # The lock makes a second request that arrives while the first is still running wait for it,
+    # then return its orders, instead of failing on the unique key.
+    execute(conn, "select pg_advisory_xact_lock(hashtextextended(:k, 0))", k=f"checkout:{user.id}:{body.idempotency_key}")
     existing = rows(conn, "select id::text from orders where buyer_id = cast(:u as uuid) and idempotency_key = :k",
                     u=user.id, k=body.idempotency_key)
     if existing:
