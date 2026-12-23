@@ -13,10 +13,11 @@ https://campcart-admin.vercel.app/categories → **Add category**. Add at least 
 
 If a step fails, note the step and take a screenshot; the API and Supabase logs can then be checked.
 
-## 3. Let any Gmail account use Google sign-in
-https://console.cloud.google.com/auth/audience. Make sure the **CampCart** project is selected at the top-left, then:
-- **Publish app** → confirm. Google doesn't need to review it, because it only asks for email and profile.
-- *Or* keep it in Testing and add specific people under **Test users** (up to 100).
+## 3. Google sign-in for any Google account ✅ done (23 Dec 2026)
+Published ("In production") with home page, privacy policy and terms links. Google's branding check, which shows
+"CampCart" on the sign-in screen instead of the Supabase address, needs campcart-app.vercel.app verified in Search
+Console (done 23 Dec, file `mobile/public/googlefe21c0fca1cc2923.html`; don't delete it). The check can run again
+24 hours later.
 
 ## 4. Turn on push notifications (Firebase, free)
 1. https://console.firebase.google.com → **Add project** → name it `CampCart` (Analytics can be off).
@@ -36,7 +37,20 @@ https://console.cloud.google.com/auth/audience. Make sure the **CampCart** proje
    - **Finance → Seller balances:** pay sellers their UPI share and collect commission on cash sales, then record each transfer.
    - The bell (top right) shows everything that happens, with an unread count.
 
-## 6. Optional, when you have real users
-- **Render** → `campcart-api` → upgrade from the free plan. This removes the 30–60 s wake-up after 15 minutes idle.
+## 6. Make sign-up and password-reset emails reach students (Gmail, free)
+Supabase's built-in email only delivers to members of your Supabase team, at 2 emails an hour. Without this,
+students who sign up with email never get the confirmation link, and *Forgot password* emails don't arrive.
+1. Turn on 2-Step Verification for the Gmail account that will send (https://myaccount.google.com/security).
+2. Create an app password: https://myaccount.google.com/apppasswords → name it `CampCart Supabase` → copy the 16 letters. **It's a password: type it only into Supabase, never into chat.**
+3. Supabase → Authentication → Emails → **SMTP Settings** → turn on **Enable custom SMTP**:
+   sender email = that Gmail address, sender name `CampCart`, host `smtp.gmail.com`, port `465`,
+   username = the Gmail address, password = the app password → **Save changes**.
+4. Supabase → Authentication → **Rate Limits**: emails per hour ≥ 30.
+
+## 7. Turn on nightly backups
+Add the two GitHub secrets described in [BACKUPS.md](BACKUPS.md), then run the workflow once by hand.
+
+## 8. Optional, when you have real users
+- **Render** → `campcart-api` → upgrade from the free plan. This removes the 30–60 s wake-up outside 08:00–22:00 IST (the keep-awake job covers the daytime).
 - **Supabase** free projects pause after about a week with no activity. If that happens, open the dashboard and click **Restore**, or upgrade to Pro.
 - **Play Store:** needs a Google Play developer account (one-time $25). Then build with the `production` profile and upload the AAB.
