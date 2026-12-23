@@ -59,8 +59,17 @@ export default function Account() {
         <Item icon="chatbubble-ellipses-outline" label="Help & complaints" onPress={go("/support")} />
       </Card>
       <Card>
+        <Item icon="book-outline" label="How CampCart works" onPress={go({ pathname: "/legal", params: { doc: "help" } })} />
+        <Item icon="shield-checkmark-outline" label="Privacy Policy" onPress={go({ pathname: "/legal", params: { doc: "privacy" } })} />
+        <Item icon="document-text-outline" label="Terms of Service" onPress={go({ pathname: "/legal", params: { doc: "terms" } })} />
+      </Card>
+      <Card>
         <Item icon="person-outline" label="Edit profile" onPress={go("/profile-edit")} />
         <Item icon="key-outline" label="Change password" onPress={go("/change-password")} />
+        <Item icon="trash-outline" label="Delete my account" onPress={go({ pathname: "/support/new", params: {
+          type: "other", subject: "Delete my account",
+          description: "Please delete my CampCart account and my personal data, as described on the Delete your account page.",
+          label: "Account deletion request" } })} />
         <Item icon="log-out-outline" label="Log out" danger onPress={() => alert("Log out?", "", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() }])} />
       </Card>
     </Screen>

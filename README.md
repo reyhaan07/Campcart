@@ -19,6 +19,7 @@ A campus marketplace: students buy and sell books, calculators, notes and gear, 
 | Buyers & sellers (website) | **https://campcart-app.vercel.app** | Same app as the phone app; works in phone and laptop browsers |
 | Buyers & sellers (Android app) | [Latest APK](https://expo.dev/artifacts/eas/AzFf9NOF3TzsABFENe49ImzjhZY9chI5_whjThef354.apk) · [all builds](https://expo.dev/accounts/reyhaanss-team/projects/campcart/builds) | APK download links expire after ~2 weeks; newer builds appear on the builds page |
 | Admin portal | **https://campcart-admin.vercel.app** | Admin accounts only (Google sign-in) |
+| Public pages | [How it works](https://campcart-app.vercel.app/help) · [Privacy Policy](https://campcart-app.vercel.app/privacy) · [Terms](https://campcart-app.vercel.app/terms) · [Delete account](https://campcart-app.vercel.app/delete-account) | Plain pages, no sign-in. Text lives in `mobile/src/content/legal.json`; the app's Legal screen shows the same text |
 | API | https://campcart-api.onrender.com ([health check](https://campcart-api.onrender.com/health)) | Free plan: the first request after 15 idle minutes takes about a minute |
 
 Globe coastlines in the app background: sampled from NASA Visible Earth (Blue Marble land mask), public domain.
@@ -44,7 +45,7 @@ Full instructions: [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md).
 ```bash
 cd backend && pytest -q          # 91 tests: API, business rules, payments, security, RLS
 cd admin && npm run test:e2e     # 24 browser tests against the real API
-cd mobile && npm test            # 74 unit/screen tests; plus npx tsc --noEmit
+cd mobile && npm test            # 78 unit/screen tests; plus npx tsc --noEmit
 cd backend && python scripts/simulate.py   # ~1,600 simulated users, ~100k requests, then 27 business-rule checks
 ```
 

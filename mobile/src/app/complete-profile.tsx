@@ -3,9 +3,10 @@ import { router } from "expo-router";
 import { api } from "@/services/api";
 import { useAction } from "@/hooks/useApi";
 import { useAuth } from "@/contexts/AuthContext";
-import { Body, Button, Checkbox, H1, InlineError, Input, Loading, Muted, Screen } from "@/components/ui";
+import { Button, Checkbox, H1, InlineError, Input, Loading, Muted, Screen } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import type { Me } from "@/types";
+import { TermsText } from "@/components/TermsText";
 
 /** Accounts created with Google have no phone number or terms acceptance yet; collect them once. */
 export default function CompleteProfile() {
@@ -42,7 +43,7 @@ export default function CompleteProfile() {
       <Input label="Full name" value={name} onChangeText={setName} autoComplete="name" />
       <Input label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" hint="Shared with a seller only for your orders" />
       <Checkbox checked={terms} onChange={setTerms}>
-        <Body>I agree to the CampCart terms of use and privacy policy, and confirm I am a student or staff member of the campus.</Body>
+        <TermsText />
       </Checkbox>
       <InlineError message={act.error} />
       <Button title="Continue" busy={act.busy} onPress={save} />

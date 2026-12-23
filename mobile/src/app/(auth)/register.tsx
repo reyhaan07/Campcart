@@ -4,8 +4,9 @@ import { router } from "expo-router";
 import * as Linking from "expo-linking";
 import { supabase } from "@/lib/supabase";
 import { signInWithGoogle } from "@/lib/oauth";
-import { Body, Button, Checkbox, InlineError, Input, Muted, Notice, Screen } from "@/components/ui";
+import { Button, Checkbox, InlineError, Input, Muted, Notice, Screen } from "@/components/ui";
 import { C } from "@/components/theme";
+import { TermsText } from "@/components/TermsText";
 
 const PHONE = /^\+?[0-9]{10,15}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -75,7 +76,7 @@ export default function Register() {
       <Input label="Password" value={f.password} onChangeText={set("password")} secureTextEntry autoComplete="new-password" error={errors.password} hint="At least 8 characters with a number" />
       <Input label="Confirm password" value={f.confirm} onChangeText={set("confirm")} secureTextEntry autoComplete="new-password" error={errors.confirm} />
       <Checkbox checked={terms} onChange={setTerms}>
-        <Body>I agree to the CampCart terms of use and privacy policy, and confirm I am a student or staff member of the campus.</Body>
+        <TermsText />
       </Checkbox>
       {errors.terms && <Text style={{ color: C.danger, fontSize: 12, marginBottom: 8 }}>{errors.terms}</Text>}
       <InlineError message={error} />
