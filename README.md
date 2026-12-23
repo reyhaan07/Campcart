@@ -17,10 +17,10 @@ A campus marketplace: students buy and sell books, calculators, notes and gear, 
 | Who | Link | Notes |
 |---|---|---|
 | Buyers & sellers (website) | **https://campcart-app.vercel.app** | Same app as the phone app; works in phone and laptop browsers |
-| Buyers & sellers (Android app) | [Latest APK](https://expo.dev/artifacts/eas/AzFf9NOF3TzsABFENe49ImzjhZY9chI5_whjThef354.apk) · [all builds](https://expo.dev/accounts/reyhaanss-team/projects/campcart/builds) | APK download links expire after ~2 weeks; newer builds appear on the builds page |
+| Buyers & sellers (Android app) | [Latest APK](https://expo.dev/artifacts/eas/cqqPQi04oh8oCfQmsBsLbrXEFCHASMKtC_6KKWaPRl4.apk) (23 Dec) · [all builds](https://expo.dev/accounts/reyhaanss-team/projects/campcart/builds) | APK download links expire after ~2 weeks; newer builds appear on the builds page |
 | Admin portal | **https://campcart-admin.vercel.app** | Admin accounts only (Google sign-in) |
 | Public pages | [How it works](https://campcart-app.vercel.app/help) · [Privacy Policy](https://campcart-app.vercel.app/privacy) · [Terms](https://campcart-app.vercel.app/terms) · [Delete account](https://campcart-app.vercel.app/delete-account) | Plain pages, no sign-in. Text lives in `mobile/src/content/legal.json`; the app's Legal screen shows the same text |
-| API | https://campcart-api.onrender.com ([health check](https://campcart-api.onrender.com/health)) | Free plan: the first request after 15 idle minutes takes about a minute |
+| API | https://campcart-api.onrender.com ([health check](https://campcart-api.onrender.com/health)) | Free plan sleeps after 15 idle minutes; a GitHub Action keeps it awake 08:00–22:00 IST (see `.github/workflows/keep-awake.yml`) |
 
 Globe coastlines in the app background: sampled from NASA Visible Earth (Blue Marble land mask), public domain.
 
@@ -54,10 +54,18 @@ The simulation builds its own throwaway local database (`campcart_sim`); never p
 ## Documentation
 
 - [Implementation report](docs/IMPLEMENTATION_REPORT.md): what's done, how each feature was verified, what's left
-- [Manual steps](docs/MANUAL_STEPS.md): the few things that need your accounts (APK test, categories, Google publish, Firebase push)
+- [Manual steps](docs/MANUAL_STEPS.md): the few things that need your accounts (APK test, categories, Firebase push)
+- [Backups](docs/BACKUPS.md): nightly encrypted database backup, how to turn it on and restore
 - [Architecture](docs/ARCHITECTURE.md) · [Database schema](docs/DATABASE_SCHEMA.md) · [API reference](docs/API_DOCUMENTATION.md)
 - [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · [Environment setup](docs/ENVIRONMENT_SETUP.md)
 
 ## Status
 
-Deployed and in testing: the API, admin portal, buyer/seller website and Android APK above all run against the live Supabase project. Not production-ready yet. Still open: push notifications (Firebase), publishing the Google sign-in app beyond test users, and the free hosting plans (the API sleeps when idle). See the [implementation report](docs/IMPLEMENTATION_REPORT.md) and [manual steps](docs/MANUAL_STEPS.md) for the exact list.
+Live: the API, admin portal, buyer/seller website and Android APK above run against the live Supabase project, and Google sign-in is published for any Google account. Still open:
+
+- **Sign-up and password-reset emails**: need a custom SMTP sender in Supabase; the built-in one only emails the Supabase team
+- **Phone push notifications**: need Firebase set up (the app only shows updates in the notification bell until then)
+- **Backups**: the workflow is in place but stays off until its two secrets are added ([Backups](docs/BACKUPS.md))
+- **Free hosting**: the API still sleeps outside 08:00–22:00 IST; Supabase's leaked-password check needs the paid Pro plan
+
+See the [implementation report](docs/IMPLEMENTATION_REPORT.md) and [manual steps](docs/MANUAL_STEPS.md) for details.
