@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../services/api";
 import { useAction, useApi } from "../hooks/useApi";
 import { Badge, Button, Card, ErrorBox, Field, Loadable, PageHeader, ReasonDialog, Table } from "../components/ui";
+import { DeleteAccountDialog } from "../components/DeleteAccount";
 import { date, label, money } from "../lib/format";
 
 interface UserDetail {
   id: string; full_name: string; email: string; phone: string | null; status: string; suspended_reason: string | null;
-  created_at: string; accepted_terms_at: string | null; avatar_url: string | null; roles: string[];
+  created_at: string; accepted_terms_at: string | null; avatar_url: string | null; roles: string[]; deleted_at: string | null;
   seller: { store_name: string; status: string } | null;
   orders: { id: string; order_number: string; status: string; payment_status: string; total_paise: number; created_at: string; store_name: string }[];
   transactions: { id: string; provider: string; amount_paise: number; status: string; created_at: string; order_number: string }[];
@@ -22,6 +23,7 @@ export default function UserDetailPage() {
   const state = useApi(() => api.get<UserDetail>(`/admin/users/${id}`), [id]);
   const act = useAction();
   const [suspending, setSuspending] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <Loadable state={state}>
@@ -30,9 +32,12 @@ export default function UserDetailPage() {
           <PageHeader
             title={<span className="flex items-center gap-3">{u.full_name || u.email} <Badge status={u.status} /></span>}
             subtitle={<>Joined {date(u.created_at, false)} · {u.roles.map(label).join(", ")}</>}
-            actions={u.roles.includes("admin") ? null : u.status === "active"
-              ? <Button variant="danger" onClick={() => setSuspending(true)}>Suspend account</Button>
-              : <Button busy={act.busy} onClick={() => act.run(async () => state.setData(await api.post<UserDetail>(`/admin/users/${u.id}/reactivate`)))}>Reactivate account</Button>}
+            actions={u.roles.includes("admin") || u.status === "deleted" ? null : <>
+              {u.status === "active"
+                ? <Button variant="danger" onClick={() => setSuspending(true)}>Suspend account</Button>
+                : <Button busy={act.busy} onClick={() => act.run(async () => state.setData(await api.post<UserDetail>(`/admin/users/${u.id}/reactivate`)))}>Reactivate account</Button>}
+              <Button variant="secondary" onClick={() => setDeleting(true)}>Delete account</Button>
+            </>}
           />
           {act.error && <div className="mb-4"><ErrorBox message={act.error} /></div>}
           <div className="grid gap-6 lg:grid-cols-3">
@@ -42,7 +47,7 @@ export default function UserDetailPage() {
                 <Field label="Phone">{u.phone}</Field>
                 <Field label="Accepted terms">{date(u.accepted_terms_at)}</Field>
                 {u.seller && <Field label="Seller store"><Link className="text-brand-700 underline" to={`/sellers/${u.id}`}>{u.seller.store_name}</Link> <Badge status={u.seller.status} /></Field>}
-                {u.suspended_reason && <Field label="Suspension reason">{u.suspended_reason}</Field>}
+                {u.suspended_reason && <Field label={u.status === "deleted" ? "Deleted" : "Suspension reason"}>{u.status === "deleted" ? `${date(u.deleted_at)} · at the user’s request` : u.suspended_reason}</Field>}
               </dl>
             </Card>
             <Card title="Orders" padded={false} className="lg:col-span-2">
@@ -88,6 +93,8 @@ export default function UserDetailPage() {
               ) : <p className="text-sm text-slate-500">No administrative actions.</p>}
             </Card>
           </div>
+          <DeleteAccountDialog open={deleting} userId={u.id} name={u.full_name || u.email} onClose={() => setDeleting(false)}
+            onDeleted={() => state.reload()} />
           <ReasonDialog open={suspending} title="Suspend this account?" confirmLabel="Suspend"
             description="The user is signed out of all CampCart features immediately. If they sell, their listings are hidden."
             onClose={() => setSuspending(false)}
