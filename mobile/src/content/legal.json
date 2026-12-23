@@ -1,0 +1,220 @@
+{
+  "updated": "23 December 2026",
+  "operator": "Gnanamani College of Technology, Namakkal, Tamil Nadu, India",
+  "contact": { "name": "Samuvel S, CampCart admin", "email": "velsamuvel06@gmail.com" },
+  "site": "https://campcart-app.vercel.app",
+  "docs": {
+    "privacy": {
+      "path": "privacy",
+      "title": "Privacy Policy",
+      "intro": "CampCart is the campus marketplace of Gnanamani College of Technology (\"the college\", \"we\"). This policy explains what personal data CampCart collects when you use the CampCart website, the CampCart phone app or the CampCart admin portal, why we collect it, who can see it and what choices you have.",
+      "sections": [
+        { "h": "Who is responsible", "p": [
+          "CampCart is operated by Gnanamani College of Technology, Namakkal, Tamil Nadu, India.",
+          "For any question or request about your data, contact Samuvel S, CampCart admin, at velsamuvel06@gmail.com."
+        ] },
+        { "h": "What we collect", "p": [
+          "Account details: your name, email address and mobile number, and the date you accepted these policies. If you sign up with email, your password is stored only as a secure hash by our sign-in provider; nobody at CampCart can see it.",
+          "Google sign-in: if you choose Continue with Google, Google shares your name, email address and profile picture with us. We do not receive your Google password or access to anything else in your Google account.",
+          "Profile photo, if you upload one.",
+          "Seller application: store name and description, college ID or roll number, department, pickup location, the UPI ID CampCart pays you on, and a photo of your college ID card.",
+          "Listings: product names, descriptions, prices, stock and photos.",
+          "Orders: the items, prices, the contact name and mobile number you give at checkout, your note to the seller, the pickup location and the order's status history. Also your cart and wishlist.",
+          "Payments: whether you pay in cash or by UPI to CampCart, the 12-digit UPI transaction reference (UTR) you enter, the payment screenshot if you attach one, and refund and seller settlement records. We never collect card numbers, bank account numbers or UPI PINs; UPI payments happen inside your own UPI app.",
+          "Reviews you write, and complaints or support requests with any photos you attach.",
+          "Notifications we send you in the app, and on the phone app a push notification token for your device.",
+          "Technical records: our servers log requests (such as IP address, time and the action requested) to keep CampCart secure, stop abuse such as too many requests, and fix errors. The website keeps your sign-in session in your browser's storage so that you stay signed in.",
+          "CampCart does not use advertising or analytics trackers."
+        ] },
+        { "h": "How we use it", "p": [
+          "To create and secure your account and keep you signed in.",
+          "To run the marketplace: show listings, take orders, put the buyer and seller of an order in touch for pickup, and send order updates.",
+          "To check sellers and products: CampCart admins review each seller application, including the college ID, and every product before buyers can see it.",
+          "To handle money: confirm UPI payments using your UTR, refund cancelled orders that were paid by UPI, collect commission and pay sellers what they are owed.",
+          "To resolve complaints and keep CampCart safe, including suspending accounts that break the Terms of Service.",
+          "To share campus notices and events.",
+          "To contact you about your account or orders, in the app, by push notification or by email (for example, a reminder to add your mobile number).",
+          "We do not sell your data, and we do not use it for advertising."
+        ] },
+        { "h": "Information from Google", "p": [
+          "CampCart uses the information Google shares at sign-in (your name, email address and profile picture) only to create your CampCart account, sign you in and show your name in the app.",
+          "We do not use it for advertising, do not sell it, and share it only with the service providers listed below that run CampCart.",
+          "CampCart's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements."
+        ] },
+        { "h": "Who can see your data", "p": [
+          "Everyone using CampCart can see product listings and photos, a seller's store name and pickup location, profile photos, and reviews together with the reviewer's name.",
+          "The seller of an order sees the buyer's contact name, mobile number and note, so that they can arrange pickup. The buyer sees the seller's store name and pickup location.",
+          "CampCart admins, who are appointed by the college, can see account, seller application, order, payment and complaint records so that they can run and protect the service.",
+          "College IDs, payment screenshots and complaint photos are stored privately. Only you and CampCart admins can open them.",
+          "Service providers that run CampCart for us: Supabase (database, sign-in and file storage), Render (the CampCart server), Vercel (the website and admin portal), Expo (phone app builds and push notification delivery) and Google (Google sign-in, and Firebase Cloud Messaging for Android notifications). They use the data only to provide their service to us. Some of them may store or process data outside India.",
+          "We may disclose data if the law requires it, or to protect the safety of people using CampCart."
+        ] },
+        { "h": "How long we keep it", "p": [
+          "We keep your data while your account is open.",
+          "When you ask us to delete your account, we delete your profile, photos, college ID, seller application, products, cart, wishlist, notifications and push tokens within 30 days, and remove your name and contact details from the records we keep.",
+          "We keep order, payment, refund and settlement records, without your contact details, for as long as they are needed for accounts, disputes and legal duties.",
+          "Server request logs are kept only for a short time by our hosting providers."
+        ] },
+        { "h": "How we protect it", "p": [
+          "All traffic to CampCart is encrypted (HTTPS). Database access is checked account by account, private files are visible only to their owner and admins, and only approved admin accounts can open the admin portal.",
+          "No system is perfectly secure. If you think someone has used your account, change your password and tell us straight away."
+        ] },
+        { "h": "Your choices and rights", "p": [
+          "You can see and edit your profile in the app at any time (Account → Edit profile).",
+          "You can ask us for a copy of your data, to correct it, or to delete your account. See the Delete your account page, or email velsamuvel06@gmail.com.",
+          "You can turn off push notifications in your phone's settings.",
+          "You may also have rights under India's Digital Personal Data Protection Act, 2023. If you are unhappy with how we handled your data, contact us first and we will try to put it right."
+        ] },
+        { "h": "Children", "p": [
+          "CampCart is meant for students and staff of the college. If you are under 18, use CampCart only with the consent of your parent or guardian."
+        ] },
+        { "h": "Changes to this policy", "p": [
+          "When we change this policy we update the date at the top, and we tell you in the app about important changes."
+        ] },
+        { "h": "Contact", "p": [
+          "Samuvel S, CampCart admin, Gnanamani College of Technology, Namakkal, Tamil Nadu. Email velsamuvel06@gmail.com."
+        ] }
+      ]
+    },
+    "terms": {
+      "path": "terms",
+      "title": "Terms of Service",
+      "intro": "These terms apply when you use CampCart: the website, the phone app and the admin portal. By creating an account you agree to these terms and to the Privacy Policy.",
+      "sections": [
+        { "h": "About CampCart", "p": [
+          "CampCart is operated by Gnanamani College of Technology, Namakkal, Tamil Nadu, India.",
+          "It is a marketplace where students and staff of the college buy and sell items on campus. Items are sold by individual sellers, not by the college."
+        ] },
+        { "h": "Your account", "p": [
+          "Use your real name and a working mobile number. A mobile number is required to place orders, because sellers need it to arrange pickup.",
+          "Keep your password private. One person per account; you are responsible for what happens on your account.",
+          "We may suspend or close accounts that break these terms."
+        ] },
+        { "h": "Selling", "p": [
+          "To sell, apply in the app with your college ID. A CampCart admin checks it before you can list products.",
+          "Every product is reviewed by an admin before buyers can see it, and changes to an approved product are reviewed again.",
+          "List only items you own and may legally sell. Describe them honestly, use real photos, and keep the price and stock correct. CampCart may remove any listing.",
+          "Accept or reject orders promptly, hand the item over at your pickup location, and mark an order completed only after you have been paid.",
+          "CampCart charges a commission on each completed sale. The rate in force when the order is placed applies, and each sale's commission is shown under Seller → Earnings.",
+          "UPI orders: the buyer pays CampCart, and CampCart pays you the price minus commission on the payout UPI ID you give. Cash orders: you collect the cash and pay CampCart the commission. Your balance with CampCart is shown under Seller → Earnings."
+        ] },
+        { "h": "Buying and payment", "p": [
+          "An order is a request until the seller accepts it. The item is reserved for you while the order is open.",
+          "Pay in cash when you collect the item, or, after the seller accepts, pay CampCart by UPI using the QR code or UPI ID shown in the app and enter the 12-digit UTR. A CampCart admin then confirms the payment.",
+          "For UPI orders, pay only to the CampCart UPI ID shown in the app, never to anyone else.",
+          "Check the item when you collect it."
+        ] },
+        { "h": "Cancellations, refunds and problems", "p": [
+          "You can cancel an order yourself while it is still pending. Once the seller has accepted it, contact the seller or report a problem from the order page.",
+          "A seller or admin may cancel an order and must give a reason.",
+          "If an order you paid for by UPI is cancelled, CampCart refunds the full amount to you by UPI.",
+          "Report any problem under Account → Help & complaints, with photos if you have them. CampCart admins review the evidence and try to resolve it fairly."
+        ] },
+        { "h": "Not allowed", "p": [
+          "Alcohol, tobacco and vapes, drugs, prescription medicines, weapons, explosives or other dangerous items, stolen goods, counterfeit or pirated items, adult content, live animals, and anything against the law or the college's rules (for example exam papers or answer scripts).",
+          "Harassment, fake listings, fake UTRs or payment screenshots, fake reviews, misusing complaints, or trying to get around CampCart's checks.",
+          "CampCart may remove content and suspend accounts that break these rules."
+        ] },
+        { "h": "Content you post", "p": [
+          "You keep ownership of the photos, listings and reviews you post. You allow CampCart to store and show them so that the service works."
+        ] },
+        { "h": "Campus features", "p": [
+          "Campus notices and events are posted by CampCart admins for information. The 3D campus tour opens a separate website."
+        ] },
+        { "h": "Availability", "p": [
+          "CampCart runs on free hosting. It may take up to a minute to start (\"Waking up CampCart…\"), and it may sometimes be unavailable. We may change or stop features."
+        ] },
+        { "h": "Responsibility", "p": [
+          "CampCart is provided as it is. The college is not responsible for the quality, safety or legality of items that users sell, but CampCart admins will help resolve disputes.",
+          "To the extent the law allows, the college's responsibility for any order is limited to the amount you paid CampCart for that order."
+        ] },
+        { "h": "Ending your use", "p": [
+          "You can stop using CampCart at any time and ask us to delete your account. Open orders and any balance with CampCart must be settled first."
+        ] },
+        { "h": "Changes and law", "p": [
+          "We may update these terms. We change the date at the top and tell you in the app about important changes. These terms are governed by the laws of India."
+        ] },
+        { "h": "Contact", "p": [
+          "Samuvel S, CampCart admin, Gnanamani College of Technology, Namakkal, Tamil Nadu. Email velsamuvel06@gmail.com."
+        ] }
+      ]
+    },
+    "delete": {
+      "path": "delete-account",
+      "title": "Delete your account",
+      "intro": "You can ask us to delete your CampCart account and the personal data that goes with it at any time.",
+      "sections": [
+        { "h": "How to ask", "steps": [
+          "In the CampCart app or website, open Account and tap Delete my account. This opens a request to CampCart admins with the details filled in. Tap Submit.",
+          "Or email velsamuvel06@gmail.com from the email address on your CampCart account, with the subject \"Delete my CampCart account\"."
+        ] },
+        { "h": "Before we delete", "p": [
+          "Open orders must be completed or cancelled first.",
+          "Sellers must settle their balance with CampCart (see Seller → Earnings)."
+        ] },
+        { "h": "What we delete", "p": [
+          "Your sign-in account, name, mobile number and profile photo.",
+          "Your seller application, college ID photo, products and payout UPI ID.",
+          "Your cart, wishlist, notifications and push notification tokens."
+        ] },
+        { "h": "What we keep", "p": [
+          "Records of past orders, payments, refunds and settlements, with your name and contact details removed, for as long as they are needed for accounts, disputes and legal duties."
+        ] },
+        { "h": "How long it takes", "p": [
+          "We delete your account within 30 days of your request and confirm by email."
+        ] }
+      ]
+    },
+    "help": {
+      "path": "help",
+      "title": "How CampCart works",
+      "intro": "CampCart is the campus marketplace of Gnanamani College of Technology. Students and staff buy and sell books, notes, gear and more on campus, with every seller and product checked by a CampCart admin. Use it at campcart-app.vercel.app or in the CampCart Android app.",
+      "sections": [
+        { "h": "Get started", "steps": [
+          "Sign up with your email, or tap Continue with Google.",
+          "Add your name and mobile number and accept the Terms of Service and Privacy Policy. You can't place orders without a mobile number.",
+          "The campus home opens. It shows campus notices and events, the 3D campus tour, and the CampCart tile that opens the shop."
+        ] },
+        { "h": "Buy something", "steps": [
+          "Browse or search the shop and open a product.",
+          "Add it to your cart, or tap Buy now.",
+          "At checkout, check your contact name and mobile number, choose Cash at pickup or UPI to CampCart, and add a note for the seller if you like.",
+          "Your order is Pending until the seller accepts it. You'll get a notification when they do.",
+          "When the order is Ready for collection, go to the seller's pickup location and check the item.",
+          "The seller marks the order Completed once you have paid. You can then leave a review."
+        ] },
+        { "h": "Pay by UPI", "steps": [
+          "Wait until the seller accepts your order, then open the order.",
+          "Scan the CampCart QR code or pay the CampCart UPI ID shown in the app, for the exact amount.",
+          "Copy the 12-digit UTR (transaction reference) from your UPI app and enter it in the order. You can attach a screenshot too.",
+          "A CampCart admin checks the payment and the order shows as Paid. Pay only to the CampCart UPI ID shown in the app."
+        ] },
+        { "h": "Cancel or report a problem", "p": [
+          "You can cancel an order yourself while it is Pending.",
+          "After the seller accepts, contact the seller or tap Report a problem on the order page.",
+          "For anything else, use Account → Help & complaints. Attach photos if they help. If a UPI-paid order is cancelled, CampCart refunds you."
+        ] },
+        { "h": "Sell on CampCart", "steps": [
+          "Go to Account → Apply to become a seller. Enter your store name, college ID or roll number, department, pickup location and the UPI ID you want to be paid on, and upload a photo of your college ID card.",
+          "A CampCart admin checks your application, usually within a day.",
+          "Add a product with photos, price, stock and category, and submit it. It goes live once an admin approves it. Edits are checked again.",
+          "When an order comes in, accept or reject it. Mark it Ready for collection when the item is ready, hand it over at your pickup location, and mark it Completed once you've been paid.",
+          "Seller → Earnings shows your balance. For UPI orders CampCart pays you the price minus commission. For cash orders you pay CampCart the commission with the Pay button."
+        ] },
+        { "h": "Your account", "p": [
+          "Account → Edit profile changes your name, mobile number and photo. Change password, Notifications, Wishlist, My orders and Help & complaints are on the same screen.",
+          "Account → Delete my account asks CampCart admins to delete your account."
+        ] },
+        { "h": "If something goes wrong", "p": [
+          "\"Waking up CampCart…\": the free server sleeps when nobody has used it for a while. Wait up to a minute.",
+          "Can't place an order: add your mobile number under Account → Edit profile.",
+          "UTR not accepted: check the 12-digit number in your UPI app's transaction details and try again.",
+          "Missed an update: open the bell (Notifications) in the app."
+        ] },
+        { "h": "Contact", "p": [
+          "Samuvel S, CampCart admin. Email velsamuvel06@gmail.com."
+        ] }
+      ]
+    }
+  }
+}

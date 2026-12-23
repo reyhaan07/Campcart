@@ -13,11 +13,11 @@ import { C, R, S } from "@/components/theme";
 const TYPES = [["order_issue", "Order problem"], ["product_report", "Report product"], ["seller_report", "Report seller"], ["buyer_report", "Report buyer"], ["payment_issue", "Payment"], ["other", "Other"]] as const;
 
 export default function NewComplaint() {
-  const params = useLocalSearchParams<{ type?: string; order_id?: string; product_id?: string; against_user_id?: string; label?: string }>();
+  const params = useLocalSearchParams<{ type?: string; order_id?: string; product_id?: string; against_user_id?: string; label?: string; subject?: string; description?: string }>();
   const { me } = useAuth();
   const [type, setType] = useState(params.type ?? "other");
-  const [subject, setSubject] = useState("");
-  const [description, setDescription] = useState("");
+  const [subject, setSubject] = useState(params.subject ?? "");
+  const [description, setDescription] = useState(params.description ?? "");
   const [files, setFiles] = useState<{ uri: string; path: string }[]>([]);
   const act = useAction();
   const locked = !!(params.order_id || params.product_id);
