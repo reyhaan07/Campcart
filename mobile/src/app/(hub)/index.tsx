@@ -21,7 +21,11 @@ interface HomeData { notices: { id: string; title: string; created_at: string }[
 type Tile =
   | { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; color: string; href: Href }
   | { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; color: string; soon: true }
+  | { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; color: string; url: string }
   | { key: "campcart"; label: string; href: Href };
+
+/** The college's fee payment gateway (GCT). Opens in the browser; CampCart never sees the payment. */
+const FEES_URL = "http://payment.gct.org.in/auth/login";
 
 // Same grid as the campus app design; CampCart replaces the Buyer/Seller tile. Tiles without a
 // feature behind them yet say so ("Soon") instead of opening an empty page.
@@ -33,7 +37,7 @@ const TILES: Tile[] = [
   { key: "campcart", label: "CampCart", href: "/shop" },
   { key: "notices", label: "Notices", icon: "megaphone", color: H.red, href: "/notices" },
   { key: "academics", label: "Academics", icon: "book", color: H.blue, soon: true },
-  { key: "fees", label: "Fees", icon: "wallet", color: H.green, soon: true },
+  { key: "fees", label: "Fees", icon: "wallet", color: H.green, url: FEES_URL },
   { key: "profile", label: "Profile", icon: "person", color: H.blue, href: "/me" },
 ];
 
@@ -62,8 +66,13 @@ export default function CampusHome() {
     try { await WebBrowser.openBrowserAsync(CAMPUS_3D_URL); }
     catch { alert("Couldn’t open the 3D campus", CAMPUS_3D_URL); }
   };
-  const open = (t: Tile) => {
+  const open = async (t: Tile) => {
     if ("soon" in t) return alert(`${t.label} is coming soon`, "We’re building it for the campus app. You’ll get a notification when it’s ready.");
+    if ("url" in t) {
+      try { await WebBrowser.openBrowserAsync(t.url); }
+      catch { alert(`Couldn’t open ${t.label}`, t.url); }
+      return;
+    }
     router.push(t.href);
   };
 
@@ -131,8 +140,9 @@ export default function CampusHome() {
       {/* 3×3 tiles */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, paddingHorizontal: 16, marginTop: 18 }}>
         {TILES.map((t) => (
-          <Pressable key={t.key} onPress={() => open(t)} accessibilityRole="button"
+          <Pressable key={t.key} onPress={() => void open(t)} accessibilityRole={"url" in t ? "link" : "button"}
             accessibilityLabel={"soon" in t ? `${t.label}, coming soon` : t.label}
+            accessibilityHint={"url" in t ? "Opens the college payment gateway in the browser" : undefined}
             style={({ pressed }) => ({ width: tileW, aspectRatio: 1.05, backgroundColor: H.card, borderRadius: 16, alignItems: "center", justifyContent: "center",
               borderWidth: t.key === "campcart" ? 1.5 : 1, borderColor: t.key === "campcart" ? "#FFC21A" : H.border, boxShadow: H.shadow,
               transform: [{ scale: pressed ? 0.96 : 1 }] })}>

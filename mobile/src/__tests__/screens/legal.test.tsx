@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
