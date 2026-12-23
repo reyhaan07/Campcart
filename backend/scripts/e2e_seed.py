@@ -23,7 +23,9 @@ FILES = ["supabase/tests/supabase_stub.sql", "supabase/migrations/20261215000100
          "supabase/migrations/20261215000200_rls_policies.sql", "supabase/migrations/20261215000400_rls_hardening.sql",
          "supabase/migrations/20261216000100_admin_upi_flow.sql",
          "supabase/migrations/20261216000200_seller_payout_upi.sql",
-         "supabase/migrations/20261216000300_campus_notices_events.sql"]
+         "supabase/migrations/20261216000300_campus_notices_events.sql",
+         "supabase/migrations/20261223000100_account_deletion.sql",
+         "supabase/migrations/20261223000300_push_outbox.sql"]
 
 with psycopg.connect(ADMIN_URL, autocommit=True) as c:
     c.execute(f"drop database if exists {DB} with (force)")
@@ -43,6 +45,7 @@ with psycopg.connect(URL, autocommit=True) as c:
     buyer = user("buyer@e2e.test", "[E2E] Buyer")
     seller = user("seller@e2e.test", "[E2E] Live Seller")
     applicant = user("applicant@e2e.test", "[E2E] Applicant")
+    leaving = user("leaving@e2e.test", "[E2E] Leaving User")   # asks for their account to be deleted
     # signed up with Google and never added a mobile number
     no_phone = c.execute("""insert into auth.users (email, raw_user_meta_data)
                             values ('nophone@e2e.test', jsonb_build_object('full_name', '[E2E] No Phone'))
@@ -93,6 +96,6 @@ with psycopg.connect(URL, autocommit=True) as c:
                  values (%s, 'upi_payment_submitted', %s, '₹500 · UTR 123456789012', jsonb_build_object('order_id', %s::text))""",
               (admin, f"Check UPI payment for {upi_number}", upi_order))
 
-print(json.dumps({"admin": admin, "buyer": buyer, "seller": seller, "applicant": applicant, "no_phone": no_phone, "category": cat,
+print(json.dumps({"admin": admin, "buyer": buyer, "seller": seller, "applicant": applicant, "no_phone": no_phone, "leaving": leaving, "category": cat,
                   "live_product": live, "pending_product": pending, "order": order, "order_number": number,
                   "upi_order": upi_order, "upi_order_number": upi_number}))

@@ -18,6 +18,7 @@ from app.services import orders as order_svc
 from app.services import payments as pay_svc
 from app.services.common import Page, fetch_images, log_admin, notify, page_params, public_url
 from app.services import common
+from app.services import accounts as account_svc
 from app.api.orders import order_detail
 from app.api.seller import earnings_summary
 
@@ -102,7 +103,7 @@ def users(q: str | None = None, role: Literal["buyer", "seller", "admin"] | None
           admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
     where, params = ["true"], {}
     if missing_phone:
-        where.append("(p.phone is null or btrim(p.phone) = '')")
+        where.append("(p.phone is null or btrim(p.phone) = '') and p.deleted_at is null")
     if q:
         where.append("(p.full_name ilike :q or p.email ilike :q or p.phone ilike :q)"); params["q"] = like(q)
     if role:
@@ -111,7 +112,8 @@ def users(q: str | None = None, role: Literal["buyer", "seller", "admin"] | None
         where.append("p.status = cast(:st as account_status)"); params["st"] = status
     w = " and ".join(where)
     total = scalar(conn, f"select count(*) from profiles p where {w}", **params)
-    items = rows(conn, f"""select p.id::text, p.full_name, p.email, p.phone, p.status::text, p.created_at,
+    items = rows(conn, f"""select p.id::text, p.full_name, p.email, p.phone,
+                             case when p.deleted_at is not null then 'deleted' else p.status::text end as status, p.created_at,
                              array(select role::text from user_roles r where r.user_id = p.id order by role) as roles,
                              (select count(*) from orders o where o.buyer_id = p.id) as order_count,
                              (select count(*) from complaints c where c.against_user_id = p.id) as reports_against
@@ -140,7 +142,9 @@ def remind_users_missing_phone(request: Request, admin: CurrentUser = Depends(re
 @router.get("/users/{user_id}")
 def user_detail(user_id: UUID, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
     uid = str(user_id)
-    u = row(conn, """select id::text, full_name, email, phone, avatar_path, status::text, suspended_reason, accepted_terms_at, created_at, updated_at
+    u = row(conn, """select id::text, full_name, email, phone, avatar_path,
+                            case when deleted_at is not null then 'deleted' else status::text end as status,
+                            suspended_reason, accepted_terms_at, created_at, updated_at, deleted_at
                      from profiles where id = cast(:id as uuid)""", id=uid)
     if not u:
         raise not_found("User")
@@ -183,12 +187,34 @@ def suspend_user(user_id: UUID, body: ReasonIn, request: Request, admin: Current
 @router.post("/users/{user_id}/reactivate")
 def reactivate_user(user_id: UUID, request: Request, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
     uid = str(user_id)
-    n = execute(conn, "update profiles set status = 'active', suspended_reason = null where id = cast(:id as uuid) and status = 'suspended'", id=uid)
+    n = execute(conn, """update profiles set status = 'active', suspended_reason = null
+                         where id = cast(:id as uuid) and status = 'suspended' and deleted_at is null""", id=uid)
     if not n:
         raise conflict("not_suspended", "This account is not suspended")
     log_admin(conn, request, admin.id, "user_reactivated", "user", uid)
     notify(conn, uid, "account", "Your account has been reactivated")
     return user_detail(user_id, admin, conn)
+
+
+
+@router.get("/users/{user_id}/deletion-check")
+def account_deletion_check(user_id: UUID, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    """What stops this account being deleted right now (empty list: it can be deleted)."""
+    if not scalar(conn, "select exists(select 1 from profiles where id = cast(:id as uuid))", id=str(user_id)):
+        raise not_found("User")
+    return {"blockers": account_svc.deletion_blockers(conn, str(user_id))}
+
+
+@router.post("/users/{user_id}/delete-account")
+def delete_account(user_id: UUID, request: Request, admin: CurrentUser = Depends(require_admin), conn: Connection = Depends(get_db)):
+    """Delete an account at the person's request. Returns the storage files the admin portal should remove."""
+    uid = str(user_id)
+    if uid == admin.id:
+        raise bad_request("self_action", "You cannot delete your own account from the portal")
+    result = account_svc.delete_account(conn, uid)
+    log_admin(conn, request, admin.id, "account_deleted", "user", uid,
+              {"files": {b: len(p) for b, p in result["files"].items()}})
+    return result
 
 # ---------------------------------------------------------------- sellers
 

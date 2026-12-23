@@ -98,6 +98,7 @@ const STATUS_TONES: Record<string, string> = {
   cancelled: "bg-red-50 text-red-700 ring-red-600/20",
   failed: "bg-red-50 text-red-700 ring-red-600/20",
   refunded: "bg-violet-50 text-violet-700 ring-violet-600/20",
+  deleted: "bg-slate-100 text-slate-600 ring-slate-500/20",
 };
 
 export function Badge({ status, children }: { status?: string | null; children?: ReactNode }) {

@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.engine import Connection
@@ -7,12 +10,23 @@ from app.core.config import get_settings
 from app.core.db import get_db, scalar
 from app.core.errors import install_error_handlers
 from app.core.middleware import configure_logging, install_middleware
+from app.services import push
 
 
 def create_app() -> FastAPI:
     s = get_settings()
     configure_logging(s.log_level)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        # Phone pushes for new in-app notifications (needs Firebase set up for the Android app).
+        sender = asyncio.create_task(push.run_forever()) if s.push_notifications_enabled else None
+        yield
+        if sender:
+            sender.cancel()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="CampCart API",
         version="1.0.0",
         # Interactive docs are handy in development; hide them in production.

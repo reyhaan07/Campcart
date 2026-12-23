@@ -80,11 +80,13 @@ def _bearer(request: Request) -> str | None:
 
 def _load_user(conn: Connection, user_id: str) -> CurrentUser:
     profile = row(conn, """
-        select p.id::text, p.email, p.full_name, p.status::text, s.status::text as seller_status
+        select p.id::text, p.email, p.full_name, p.status::text, p.deleted_at, s.status::text as seller_status
         from profiles p left join seller_profiles s on s.user_id = p.id
         where p.id = cast(:id as uuid)""", id=user_id)
     if not profile:
         raise _unauthorized("Account not found")
+    if profile["deleted_at"]:
+        raise forbidden("This account has been deleted.")
     if profile["status"] != "active":
         raise forbidden("Your account is suspended. Contact support.")
     roles = {r["role"] for r in rows(conn, "select role::text from user_roles where user_id = cast(:id as uuid)", id=user_id)}

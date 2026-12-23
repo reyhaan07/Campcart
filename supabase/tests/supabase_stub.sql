@@ -16,9 +16,20 @@ create table if not exists auth.users (
   id uuid primary key default gen_random_uuid(),
   email text unique,
   phone text,
+  encrypted_password text,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
+  raw_app_meta_data jsonb not null default '{}'::jsonb,
+  banned_until timestamptz,
+  deleted_at timestamptz,
   created_at timestamptz not null default now()
 );
+-- The sign-in records account deletion clears (real Supabase has more columns; these are the ones used).
+create table if not exists auth.identities (id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade, provider text not null, identity_data jsonb not null default '{}'::jsonb);
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade);
+create table if not exists auth.one_time_tokens (id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade, token_type text not null default 'recovery_token');
 
 create or replace function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
