@@ -24,7 +24,8 @@ FILES = ["supabase/tests/supabase_stub.sql", "supabase/migrations/20261215000100
          "supabase/migrations/20261216000100_admin_upi_flow.sql",
          "supabase/migrations/20261216000200_seller_payout_upi.sql",
          "supabase/migrations/20261216000300_campus_notices_events.sql",
-         "supabase/migrations/20261223000100_account_deletion.sql"]
+         "supabase/migrations/20261223000100_account_deletion.sql",
+         "supabase/migrations/20261223000300_push_outbox.sql"]
 
 with psycopg.connect(ADMIN_URL, autocommit=True) as c:
     c.execute(f"drop database if exists {DB} with (force)")

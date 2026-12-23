@@ -32,7 +32,8 @@ MIGRATIONS = [ROOT / "supabase/tests/supabase_stub.sql",
               ROOT / "supabase/migrations/20261216000100_admin_upi_flow.sql",
               ROOT / "supabase/migrations/20261216000200_seller_payout_upi.sql",
               ROOT / "supabase/migrations/20261216000300_campus_notices_events.sql",
-              ROOT / "supabase/migrations/20261223000100_account_deletion.sql"]
+              ROOT / "supabase/migrations/20261223000100_account_deletion.sql",
+              ROOT / "supabase/migrations/20261223000300_push_outbox.sql"]
 
 
 def _build_db():

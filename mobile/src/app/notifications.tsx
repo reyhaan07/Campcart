@@ -7,20 +7,7 @@ import { Empty, Load, Muted, Backdrop } from "@/components/ui";
 import { C, R, S } from "@/components/theme";
 import { when } from "@/lib/format";
 import type { Notification, Paged } from "@/types";
-
-/** Where tapping a notification takes you, based on what it's about. */
-function target(n: Notification, isSeller: boolean) {
-  const d = n.data ?? {};
-  if (n.type === "phone_required") return "/profile-edit" as const;
-  if (d.order_id) return isSeller && (n.type === "new_order" || n.type === "order_status" || n.type === "order_paid")
-    ? { pathname: "/seller/order/[id]" as const, params: { id: d.order_id } }
-    : { pathname: "/order/[id]" as const, params: { id: d.order_id } };
-  if (d.product_id) return { pathname: "/seller/product-form" as const, params: { id: d.product_id } };
-  if (d.complaint_id && n.type === "new_complaint") return { pathname: "/seller/complaints" as const };
-  if (d.complaint_id) return { pathname: "/support/[id]" as const, params: { id: d.complaint_id } };
-  if (d.payout_id || d.settlement_id) return { pathname: "/seller/earnings" as const };
-  return null;
-}
+import { notificationTarget } from "@/lib/notification-target";
 
 export default function Notifications() {
   const { me, refreshMe } = useAuth();
@@ -29,7 +16,7 @@ export default function Notifications() {
 
   const open = async (n: Notification) => {
     if (!n.read_at) { api.post(`/notifications/${n.id}/read`).then(refreshMe).catch(() => {}); }
-    const t = target(n, isSeller);
+    const t = notificationTarget(n.type, n.data, isSeller);
     if (t) router.push(t as never);
   };
 
