@@ -54,4 +54,13 @@ describe("Campus home", () => {
     await fireEvent.press(screen.getByLabelText("Main Block, Gnanamani College of Technology. Open the 3D campus tour"));
     expect(mockOpenBrowser).toHaveBeenCalledTimes(2);
   });
+
+  it("opens the college fee payment gateway from the Fees tile", async () => {
+    mockApi.get.mockResolvedValue({ notices: [], events: [] });
+    await render(<CampusHome />);
+    await fireEvent.press(screen.getByLabelText("Fees"));
+    expect(mockOpenBrowser).toHaveBeenCalledWith("http://payment.gct.org.in/auth/login");
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(mockAlert).not.toHaveBeenCalled();
+  });
 });
