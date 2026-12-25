@@ -73,6 +73,7 @@ Supabase → Authentication → URL Configuration → Redirect URLs must include
 | Entry | Used by |
 |---|---|
 | `https://campcart-admin.vercel.app/**` | admin portal |
+| `https://gctcampcart.qzz.io/**`, `https://admin.gctcampcart.qzz.io/**` | website and admin portal on the custom domain |
 | `campcart://**` | installed mobile app (development build / APK) |
 | `exp://**` | only while testing in Expo Go |
 

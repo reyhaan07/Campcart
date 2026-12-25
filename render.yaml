@@ -22,7 +22,7 @@ services:
         sync: false
       - key: SUPABASE_JWT_SECRET   # only if the project signs tokens with the legacy HS256 secret
         sync: false
-      - key: CORS_ORIGINS          # e.g. https://campcart-admin.vercel.app
+      - key: CORS_ORIGINS          # e.g. https://gctcampcart.qzz.io,https://admin.gctcampcart.qzz.io
         sync: false
       - key: RATE_LIMIT_PER_MINUTE
         value: "120"

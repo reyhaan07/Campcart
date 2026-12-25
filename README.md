@@ -16,11 +16,13 @@ A campus marketplace: students buy and sell books, calculators, notes and gear, 
 
 | Who | Link | Notes |
 |---|---|---|
-| Buyers & sellers (website) | **https://campcart-app.vercel.app** | Same app as the phone app; works in phone and laptop browsers |
+| Buyers & sellers (website) | **https://gctcampcart.qzz.io** | Same app as the phone app; works in phone and laptop browsers. The old address https://campcart-app.vercel.app still works |
 | Buyers & sellers (Android app) | [Latest APK](https://expo.dev/artifacts/eas/cqqPQi04oh8oCfQmsBsLbrXEFCHASMKtC_6KKWaPRl4.apk) (23 Dec) · [all builds](https://expo.dev/accounts/reyhaanss-team/projects/campcart/builds) | APK download links expire after ~2 weeks; newer builds appear on the builds page |
-| Admin portal | **https://campcart-admin.vercel.app** | Admin accounts only (Google sign-in) |
-| Public pages | [How it works](https://campcart-app.vercel.app/help) · [Privacy Policy](https://campcart-app.vercel.app/privacy) · [Terms](https://campcart-app.vercel.app/terms) · [Delete account](https://campcart-app.vercel.app/delete-account) | Plain pages, no sign-in. Text lives in `mobile/src/content/legal.json`; the app's Legal screen shows the same text |
+| Admin portal | **https://admin.gctcampcart.qzz.io** | Admin accounts only (Google sign-in). The old address https://campcart-admin.vercel.app still works |
+| Public pages | [How it works](https://gctcampcart.qzz.io/help) · [Privacy Policy](https://gctcampcart.qzz.io/privacy) · [Terms](https://gctcampcart.qzz.io/terms) · [Delete account](https://gctcampcart.qzz.io/delete-account) | Plain pages, no sign-in. Text lives in `mobile/src/content/legal.json`; the app's Legal screen shows the same text |
 | API | https://campcart-api.onrender.com ([health check](https://campcart-api.onrender.com/health)) | Free plan sleeps after 15 idle minutes; a GitHub Action keeps it awake 08:00–22:00 IST (see `.github/workflows/keep-awake.yml`) |
+
+**Domain:** `gctcampcart.qzz.io` is a free name from [DigitalPlat FreeDomain](https://domain.digitalplat.org) (one free name per account, renewed for free from their dashboard; no uptime promise). Its nameservers are `ns1.vercel-dns.com` / `ns2.vercel-dns.com`, so every DNS record lives in Vercel → Domains → gctcampcart.qzz.io. See `docs/DEPLOYMENT.md`.
 
 Globe coastlines in the app background: sampled from NASA Visible Earth (Blue Marble land mask), public domain.
 

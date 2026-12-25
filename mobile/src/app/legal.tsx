@@ -5,7 +5,7 @@ import { C, S } from "@/components/theme";
 import content from "@/content/legal.json";
 
 // One source for the policies: the same JSON builds the public pages at
-// campcart-app.vercel.app/privacy, /terms, /delete-account and /help (scripts/build-legal-pages.mjs).
+// gctcampcart.qzz.io/privacy, /terms, /delete-account and /help (scripts/build-legal-pages.mjs).
 type Section = { h: string; p?: string[]; steps?: string[] };
 type Doc = { path: string; title: string; intro: string; sections: Section[] };
 type DocKey = keyof typeof content.docs;
