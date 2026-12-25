@@ -24,7 +24,7 @@ function MissingPhoneBanner({ showing, onShow }: { showing: boolean; onShow: (on
   const unreminded = d.items.filter((u) => !u.reminded).length;
   const mail = `mailto:?bcc=${encodeURIComponent(d.items.map((u) => u.email).join(","))}`
     + `&subject=${encodeURIComponent("Add your mobile number on CampCart")}`
-    + `&body=${encodeURIComponent("Hi,\n\nPlease open CampCart and add your mobile number in your profile. Sellers need it to arrange pickup, and you can't place orders without it.\n\nhttps://gctcampcart.qzz.io\n\nThanks,\nCampCart")}`;
+    + `&body=${encodeURIComponent("Hi,\n\nPlease open CampCart and add your mobile number in your profile. Sellers need it to arrange pickup, and you can't place orders without it.\n\nhttps://campcart.dpdns.org\n\nThanks,\nCampCart")}`;
   const remind = async () => {
     const r = await act.run(() => api.post<{ sent: number }>("/admin/users/remind-missing-phone"));
     if (r) { setSent(r.sent); void state.reload(); }

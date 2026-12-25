@@ -6,20 +6,20 @@ Live as of 15 Dec 2026:
 |---|---|---|
 | Database + Auth + Storage | Supabase `campcart` (`ptzjfymlhixeizixruvn`, Mumbai) | 5 migrations applied; security advisor: 0 issues |
 | API | Render `campcart-api` → https://campcart-api.onrender.com (free plan, Singapore) | `/health` ok |
-| Admin portal | Vercel `campcart-admin` → https://admin.gctcampcart.qzz.io (also https://campcart-admin.vercel.app; root `admin`) | live; email and Google sign-in used successfully |
-| Buyer & seller website | Vercel `campcart-app` → https://gctcampcart.qzz.io (also https://campcart-app.vercel.app; root `mobile`) | live |
+| Admin portal | Vercel `campcart-admin` → https://admin.campcart.dpdns.org (also https://campcart-admin.vercel.app; root `admin`) | live; email and Google sign-in used successfully |
+| Buyer & seller website | Vercel `campcart-app` → https://campcart.dpdns.org (also https://campcart-app.vercel.app; root `mobile`) | live |
 | Mobile (Android) | Expo project `@reyhaanss-team/campcart` (`84faf1fd-b912-4dad-89cc-bc86bdd5f38a`), profile `preview` | APK built; device testing in progress |
 
 ## Configuration that lives outside the repo
 
 - **Supabase → Authentication → URL Configuration**
   - Site URL: `https://campcart-admin.vercel.app`
-  - Redirect URLs: `https://gctcampcart.qzz.io/**`, `https://admin.gctcampcart.qzz.io/**`, `https://campcart-app.vercel.app/**`, `https://campcart-admin.vercel.app/**`, `campcart://**`, and `exp://**` (only needed for Expo Go)
+  - Redirect URLs: `https://campcart.dpdns.org/**`, `https://admin.campcart.dpdns.org/**`, `https://campcart-app.vercel.app/**`, `https://campcart-admin.vercel.app/**`, `campcart://**`, and `exp://**` (only needed for Expo Go)
 - **Supabase → Authentication → Providers → Google**: Client ID and secret from the Google Cloud OAuth client (Web application) whose redirect URI is `https://ptzjfymlhixeizixruvn.supabase.co/auth/v1/callback`.
 - **Google Cloud → Google Auth Platform → Audience**: while the app is in *Testing*, only listed test users can use Google sign-in. **Publish app** to open it to everyone.
-- **Render env**: `DATABASE_URL` (Supabase *Session pooler* URI, IPv4), `SUPABASE_URL`, `CORS_ORIGINS=https://campcart-app.vercel.app,https://campcart-admin.vercel.app,https://gctcampcart.qzz.io,https://admin.gctcampcart.qzz.io,http://localhost:5173,http://localhost:8081`. `SUPABASE_JWT_SECRET` stays empty: the project uses asymmetric JWT signing keys, verified through JWKS.
+- **Render env**: `DATABASE_URL` (Supabase *Session pooler* URI, IPv4), `SUPABASE_URL`, `CORS_ORIGINS=https://campcart-app.vercel.app,https://campcart-admin.vercel.app,https://campcart.dpdns.org,https://admin.campcart.dpdns.org,http://localhost:5173,http://localhost:8081`. `SUPABASE_JWT_SECRET` stays empty: the project uses asymmetric JWT signing keys, verified through JWKS.
 - **Vercel env**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_URL`.
-- **Domain `gctcampcart.qzz.io`**: free name registered at DigitalPlat FreeDomain (dashboard.digitalplat.org), nameservers `ns1.vercel-dns.com` and `ns2.vercel-dns.com`. Renew it for free in the DigitalPlat dashboard before it expires (they show the date). DNS records live in Vercel → Domains → `gctcampcart.qzz.io`: the two `_vercel` TXT records verify the project domains, and the `google-site-verification` TXT record proves ownership to Google (Search Console *Domain* property, used by the Google sign-in branding check). The apex is attached to `campcart-app`, `admin.` to `campcart-admin`.
+- **Domain `campcart.dpdns.org`**: free name registered at DigitalPlat FreeDomain (https://dashboard.digitalplat.org, signed in with the reyhaan07 GitHub account) on 25 Dec 2026. It **expires 25 Dec 2027**; free renewal opens 120 days before that (from late August 2027) under *Domains → campcart.dpdns.org → Renewal*. Nameservers are `ns1.vercel-dns.com` and `ns2.vercel-dns.com`, so all DNS records live in Vercel → Domains → `campcart.dpdns.org`. The `google-site-verification` TXT record there proves ownership to Google (Search Console *Domain* property, used by the Google sign-in branding check); don't delete it. The apex is attached to `campcart-app`, `admin.` to `campcart-admin`.
 - **Expo project → GitHub**: connected to `reyhaan07/Campcart`, base directory `/mobile`.
 
 No secret is committed. The mobile app and admin portal contain only the Supabase URL and the *publishable* key.

@@ -3,7 +3,7 @@
 Everything else is automated or already done. Do these in order; each takes 2–10 minutes.
 
 ## 1. Add categories (admin portal)
-https://admin.gctcampcart.qzz.io/categories → **Add category**. Add at least 2–3, e.g. *Books*, *Electronics*, *Stationery*. Sellers can't list products until a category exists.
+https://admin.campcart.dpdns.org/categories → **Add category**. Add at least 2–3, e.g. *Books*, *Electronics*, *Stationery*. Sellers can't list products until a category exists.
 
 ## 2. Install and test the Android app
 1. On the phone, open the latest APK link from expo.dev → campcart → **Builds**.
@@ -17,7 +17,7 @@ If a step fails, note the step and take a screenshot; the API and Supabase logs 
 Published ("In production") with home page, privacy policy and terms links. Google's branding check, which shows
 "CampCart" on the sign-in screen instead of the Supabase address, needs campcart-app.vercel.app verified in Search
 Console (done 23 Dec, file `mobile/public/googlefe21c0fca1cc2923.html`; don't delete it). Google said the vercel.app
-address isn't "registered to you", so the links now point at the custom domain `gctcampcart.qzz.io`, which is
+address isn't "registered to you", so the links now point at the custom domain `campcart.dpdns.org`, which is
 verified in Search Console as a *Domain* property through a DNS TXT record in Vercel (25 Dec 2026).
 
 ## 4. Turn on push notifications (Firebase, free)
@@ -29,7 +29,7 @@ verified in Search Console as a *Domain* property through a DNS TXT record in Ve
 6. Then the app config needs wiring to `google-services.json` and a new APK build. Ask Claude to do this.
 
 ## 5. Turn on UPI payments to CampCart
-1. Open https://admin.gctcampcart.qzz.io/settings.
+1. Open https://admin.campcart.dpdns.org/settings.
 2. Under **CampCart UPI**, enter the UPI ID buyers should pay (e.g. `yourname@okaxis`) and the name to show. Click **Save UPI**.
    - Tip: a UPI ID from a business/merchant account handles many small payments better than a personal one.
 3. Checkout now offers **Pay CampCart by UPI** besides **Cash at pickup**.

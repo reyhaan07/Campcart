@@ -22,7 +22,7 @@ services:
         sync: false
       - key: SUPABASE_JWT_SECRET   # only if the project signs tokens with the legacy HS256 secret
         sync: false
-      - key: CORS_ORIGINS          # e.g. https://gctcampcart.qzz.io,https://admin.gctcampcart.qzz.io
+      - key: CORS_ORIGINS          # e.g. https://campcart.dpdns.org,https://admin.campcart.dpdns.org
         sync: false
       - key: RATE_LIMIT_PER_MINUTE
         value: "120"
