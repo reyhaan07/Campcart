@@ -1,8 +1,8 @@
 {
-  "updated": "23 December 2026",
+  "updated": "25 December 2026",
   "operator": "Gnanamani College of Technology, Namakkal, Tamil Nadu, India",
   "contact": { "name": "Samuvel S, CampCart admin", "email": "velsamuvel06@gmail.com" },
-  "site": "https://campcart-app.vercel.app",
+  "site": "https://campcart.dpdns.org",
   "docs": {
     "privacy": {
       "path": "privacy",
@@ -168,7 +168,7 @@
     "help": {
       "path": "help",
       "title": "How CampCart works",
-      "intro": "CampCart is the campus marketplace of Gnanamani College of Technology. Students and staff buy and sell books, notes, gear and more on campus, with every seller and product checked by a CampCart admin. Use it at campcart-app.vercel.app or in the CampCart Android app.",
+      "intro": "CampCart is the campus marketplace of Gnanamani College of Technology. Students and staff buy and sell books, notes, gear and more on campus, with every seller and product checked by a CampCart admin. Use it at campcart.dpdns.org or in the CampCart Android app.",
       "sections": [
         { "h": "Get started", "steps": [
           "Sign up with your email, or tap Continue with Google.",
